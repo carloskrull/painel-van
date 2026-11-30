@@ -872,7 +872,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 $('bIniciar').onclick = () => {
   novaViagem(S.viagem || viagemPadrao()); S.idx = 0; S.pontos = planejar(pos);
   if (!S.pontos.length) { toast('Nenhuma parada nesta viagem. Confira o TURNO e a ESCOLA dos alunos na planilha.', 4000); return; }
-  S.ativa = true; S.sub = 'indo'; S.st = {}; S.av = {}; S.tok = {}; S.hr = {}; S.dec = {}; rota = null; dentro = fora = vizinho = passou = 0; simPos = null; save();
+  const viagemDeHoje = new Date().toDateString() + '|' + S.viagem; // link do pai: novo a cada viagem, mas o mesmo se o motorista reiniciar a mesma viagem
+  if (S.tokViagem !== viagemDeHoje) { S.tok = {}; S.tokViagem = viagemDeHoje; }
+  S.ativa = true; S.sub = 'indo'; S.st = {}; S.av = {}; S.hr = {}; S.dec = {}; rota = null; dentro = fora = vizinho = passou = 0; simPos = null; save();
   $('start').hidden = true; $('sheet').hidden = false; $('turn').hidden = false;
   falar(`Viagem da ${NOME_VIAGEM[S.viagem].toLowerCase()} iniciada. ${S.pontos.length} paradas. Primeira: ${S.pontos[0].nome}.`);
   enviar('inicio', { paradas: S.pontos.length, viagem: NOME_VIAGEM[S.viagem] });
