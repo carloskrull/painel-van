@@ -159,9 +159,10 @@ function mostrar(d) {
       $('titulo').textContent = m ? (m <= 1 ? 'A van está chegando!' : `Chega em ~${m} min`) : 'A van está a caminho';
       $('sub').textContent = deixar ? `${nome} é o próximo a descer. Fique atento à porta.` : `Vocês são os próximos! Prepare ${nome}.`;
       passos(m != null && m <= 2 ? 2 : 1);
-    } else {
+    } else { // ainda não é a vez desta família: sem mapa (não mostra a van nas casas dos outros)
+      mapaVisivel = false;
       $('titulo').textContent = deixar ? 'A van está a caminho de casa' : 'A van está a caminho';
-      $('sub').textContent = d.faltam > 0 ? `Faltam ${d.faltam} parada${d.faltam > 1 ? 's' : ''} antes de ${nome}.` : `${nome} é o próximo.`;
+      $('sub').textContent = (d.faltam > 0 ? `Faltam ${d.faltam} parada${d.faltam > 1 ? 's' : ''} antes de ${nome}.` : `${nome} é o próximo.`) + ' O mapa aparece quando a van estiver vindo para a sua casa.';
       passos(1);
     }
   } else if (st === 'chegou') {
@@ -179,10 +180,10 @@ function mostrar(d) {
     $('titulo').textContent = `Ninguém atendeu em casa`;
     $('sub').textContent = `${nome} continua na van com o motorista. Fale com o transporte.`;
     passos(3);
-  } else if (st === 'embarcou' && deixar) {
-    passos(1);
+  } else if (st === 'embarcou' && deixar) { // está na van, mas outras crianças descem antes: sem mapa
+    passos(1); mapaVisivel = false;
     $('titulo').textContent = 'A van está a caminho de casa';
-    $('sub').textContent = `${nome} já está na van.` + (d.faltam > 0 ? ` Faltam ${d.faltam} parada${d.faltam > 1 ? 's' : ''}.` : '');
+    $('sub').textContent = `${nome} já está na van.` + (d.faltam > 0 ? ` Faltam ${d.faltam} parada${d.faltam > 1 ? 's' : ''}.` : '') + ' O mapa aparece quando for a vez de descer.';
   } else if (st === 'embarcou') {
     card.className = 'card okc'; mapaVisivel = false;
     $('titulo').textContent = `✅ ${nome} embarcou`;
@@ -222,7 +223,7 @@ function erro(tipo, codigo) {
   $('linhaCard').hidden = true; $('mapaBox').hidden = true; $('info').hidden = true;
   const t = { rede: ['Sem conexão', 'Verifique a internet. Tentando de novo…'],
     servidor: ['Acompanhamento indisponível', 'Não consegui falar com o servidor da van' + (codigo ? ' (código ' + codigo + ')' : '') + '. Tentando de novo…'],
-    link: ['Link expirado', 'Este link de acompanhamento não está mais ativo. Os links valem só no dia da rota.'] }[tipo];
+    link: ['Este link já terminou', 'Ele valia só para uma viagem. Na próxima, você recebe um link novo no WhatsApp quando a van estiver vindo.'] }[tipo];
   $('titulo').textContent = t[0]; $('sub').textContent = t[1];
   $('rotaNome').textContent = '';
 }
