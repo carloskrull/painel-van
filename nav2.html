@@ -121,7 +121,7 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
     <input id="cResp" class="inp" placeholder="Nome do responsável" autocomplete="off">
     <input id="cTel" class="inp" placeholder="WhatsApp do responsável (com DDD)" inputmode="tel" autocomplete="off">
     <input id="cTel2" class="inp" placeholder="2º WhatsApp (opcional)" inputmode="tel" autocomplete="off">
-    <div class="row" id="cTurno"><button class="ghost turno on" data-t="MANHA">🌅 Manhã</button><button class="ghost turno" data-t="TARDE">🌇 Tarde</button></div>
+    <div class="row" id="cTurno"><button class="ghost turno on" data-t="MANHA">🌅 Manhã</button><button class="ghost turno" data-t="TARDE">🌇 Tarde</button><button class="ghost turno" data-t="INTEGRAL">🕘 Integral</button></div>
     <div id="cEscBox">
       <p class="muted" style="margin:0 0 4px">Escola onde ele estuda:</p>
       <div class="escwrap" id="cEscolas"></div>
@@ -254,7 +254,7 @@ async function carregar() {
     const todos = (j.pontos || []).map(p => ({ id: String(p.ID), nome: String(p.NOME || '').trim(), tipo: ['casa', 'predio', 'escola'].includes(String(p.TIPO).toLowerCase()) ? String(p.TIPO).toLowerCase() : 'casa',
       lat: num(p.LAT), lng: num(p.LNG), obs: String(p.OBS || ''), resp: String(p.RESPONSAVEL || ''), origem: String(p.ORIGEM || ''),
       ordem: Number(p.ORDEM) || 0, ordemMeio: Number(p.ORDEM_MEIODIA) || 0, ordemTarde: Number(p.ORDEM_TARDE) || 0,
-      turno: String(p.TURNO || '').toUpperCase().startsWith('T') ? 'TARDE' : 'MANHA', escola: String(p.ESCOLA || '').trim(),
+      turno: /^I/.test(String(p.TURNO || '').trim().toUpperCase()) ? 'INTEGRAL' : String(p.TURNO || '').trim().toUpperCase().startsWith('T') ? 'TARDE' : 'MANHA', escola: String(p.ESCOLA || '').trim(),
       troca: /troca/i.test(String(p.VIAGENS || '')) || /troca/i.test(String(p.ESCOLA || '')), // troca de van no caminho da ida
       viagens: /troca/i.test(String(p.ESCOLA || '')) || /s[oó]\s*ida/i.test(String(p.VIAGENS || '')) ? 'IDA' : /s[oó]\s*volta/i.test(String(p.VIAGENS || '')) ? 'VOLTA' : 'AMBAS' })).filter(p => p.nome);
     S.lugares = todos.filter(p => isFinite(p.lat) && isFinite(p.lng));
@@ -333,15 +333,15 @@ function montarTarefas(viagem) {
   const deixar = a => T.push({ tid: 'd' + a.id, tipo: 'deixar', alunos: [a.id], lugar: lug(a), ordem: a[col] || 0 });
   const desce = x => T.push({ tid: 'de' + x.e.id, tipo: 'desc_escola', alunos: x.al.map(a => a.id), lugar: lug(x.e), ordem: x.e[col] || 0 });
   const embarca = x => T.push({ tid: 'ee' + x.e.id, tipo: 'emb_escola', alunos: x.al.map(a => a.id), lugar: lug(x.e), ordem: x.e[col] || 0 });
-  const manha = alunos.filter(a => a.turno === 'MANHA' && ok(a)), tarde = alunos.filter(a => a.turno === 'TARDE' && ok(a));
+  const manha = alunos.filter(a => a.turno === 'MANHA' && ok(a)), tarde = alunos.filter(a => a.turno === 'TARDE' && ok(a)), integral = alunos.filter(a => a.turno === 'INTEGRAL' && ok(a));
   const semTroca = l => l.filter(a => !troca(a));
-  if (viagem === 'MANHA') { const ida = manha.filter(a => vai(a, 'IDA')); ida.forEach(buscar); porEscola(semTroca(ida)).forEach(desce); }
+  if (viagem === 'MANHA') { const ida = [...manha, ...integral].filter(a => vai(a, 'IDA')); ida.forEach(buscar); porEscola(semTroca(ida)).forEach(desce); }
   if (viagem === 'MEIODIA') {
     const volta = manha.filter(a => vai(a, 'VOLTA')), ida = tarde.filter(a => vai(a, 'IDA')); // quem trocou de van na ida pode voltar nesta
     porEscola(volta).forEach(embarca); volta.forEach(deixar); ida.forEach(buscar); porEscola(semTroca(ida)).forEach(desce);
   }
-  if (viagem === 'TARDE') { const volta = tarde.filter(a => vai(a, 'VOLTA')); porEscola(volta).forEach(embarca); volta.forEach(deixar); }
-  const trocaAqui = alunos.filter(a => troca(a) && (viagem === 'MANHA' ? a.turno === 'MANHA' : viagem === 'MEIODIA' && a.turno === 'TARDE'));
+  if (viagem === 'TARDE') { const volta = [...tarde, ...integral].filter(a => vai(a, 'VOLTA')); porEscola(volta).forEach(embarca); volta.forEach(deixar); }
+  const trocaAqui = alunos.filter(a => troca(a) && (viagem === 'MANHA' ? a.turno !== 'TARDE' : viagem === 'MEIODIA' && a.turno === 'TARDE'));
   if (trocaAqui.length) avisos.push(`Troca de van na ida (esta van só busca em casa): ${trocaAqui.map(a => a.nome).join(', ')}`);
   return { T, avisos, nomes: Object.fromEntries(alunos.map(a => [a.id, a.nome])) };
 }
