@@ -92,6 +92,7 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
   <div id="stopObs" hidden></div>
   <div id="arriveBox" hidden style="display:grid;gap:10px">
     <div class="arrive" id="arriveTxt">📍 Chegou</div>
+    <button class="btn" id="bRepetir" style="padding:10px;font-size:1rem">🔊 Ouvir de novo</button>
     <div id="acoes" style="display:grid;gap:8px"></div>
     <button class="btn go" id="bOk">✔ Embarcou</button>
     <button class="btn no" id="bNo">✖ Não apareceu</button>
@@ -170,6 +171,7 @@ const VEL_SIM = 14;              // m/s no modo simulação (~50 km/h)
 // --- link para o pai acompanhar a van ---
 const ACOMP_URL = 'https://carloskrull.github.io/painel-van/acompanhe.html';
 const POSICAO_URL = BASE + 'rv-posicao';
+const AUSENCIAS_URL = BASE + 'rv-ausencias'; // faltas avisadas pelos pais no WhatsApp da van
 let EMPRESA = 'Transporte Escolar', MOTORISTA = '', PLACA = '';
 // ==================================================
 const KEY = 'van-nav-v2-' + CHAVE; // cada van guarda a sua rota
@@ -204,7 +206,12 @@ const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km'
 // ---------- voz ----------
 function falar(t) {
   if (!$('chkVoz').checked || !('speechSynthesis' in window)) return;
-  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 1.02; const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  try {
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 1.0; const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang)); if (v) u.voice = v;
+    clearTimeout(falar.t);
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); falar.t = setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 250); } // no Android, falar logo depois de cortar às vezes some
+    else speechSynthesis.speak(u);
+  } catch (e) {}
 }
 let ac = null;
 function bip() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); [0, .3].forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.4, ac.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + .25); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .3); }); } catch (e) {} }
@@ -224,7 +231,7 @@ async function descarregar() {
   enviando = false;
 }
 setInterval(descarregar, 10000);
-function descrever(ev) { return { inicio: 'Viagem iniciada: ' + (ev.viagem || ''), a_caminho: `${ev.aluno}: ${ev.modo === 'deixar' ? 'chega em casa' : 'van chega'} em ~${ev.minutos} min`, chegou: `${ev.aluno}: van chegou`, portaria: `${ev.aluno}: na portaria`, embarcou: `${ev.aluno} embarcou${ev.local ? ' na ' + ev.local : ''}`, nao_apareceu: `${ev.aluno} não apareceu${ev.local ? ' na ' + ev.local : ''}`, desceu: `${ev.aluno} desceu em casa`, ninguem_em_casa: `${ev.aluno}: ninguém em casa`, escola: `Desceram na ${ev.escola}: ${(ev.alunos || []).join(', ')}`, fim: 'Viagem finalizada' + (ev.bordo && ev.bordo.length ? ' ⚠ a bordo: ' + ev.bordo.join(', ') : '') }[ev.evento] || ev.evento; }
+function descrever(ev) { return { inicio: 'Viagem iniciada: ' + (ev.viagem || ''), a_caminho: `${ev.aluno}: ${ev.modo === 'deixar' ? 'chega em casa' : 'van chega'} em ~${ev.minutos} min`, chegou: `${ev.aluno}: van chegou`, portaria: `${ev.aluno}: na portaria`, embarcou: `${ev.aluno} embarcou${ev.local ? ' na ' + ev.local : ''}`, nao_apareceu: `${ev.aluno} não apareceu${ev.local ? ' na ' + ev.local : ''}`, desceu: `${ev.aluno} desceu em casa`, ninguem_em_casa: `${ev.aluno}: ninguém em casa`, escola: `Desceram na ${ev.escola}: ${(ev.alunos || []).join(', ')}`, fim: 'Viagem finalizada' + (ev.bordo && ev.bordo.length ? ' ⚠ a bordo: ' + ev.bordo.join(', ') : ''), falta_tarde: `${ev.aluno}: falta avisada depois do embarque` }[ev.evento] || ev.evento; }
 
 // ---------- lista da planilha ----------
 async function carregar() {
@@ -247,8 +254,48 @@ async function carregar() {
     S.semLocal = todos.filter(p => !(isFinite(p.lat) && isFinite(p.lng)));
     save(); $('listaInfo').textContent = `📄 Planilha: ${S.lugares.filter(x => x.tipo !== 'escola').length} alunos · ${S.lugares.filter(x => x.tipo === 'escola').length} escolas${S.semLocal.length ? ` · ${S.semLocal.length} sem localização` : ''} · ${hora()}`;
   } catch (e) { $('listaInfo').textContent = '⚠️ Sem conexão com a planilha. Usando a lista salva neste celular.'; }
+  await carregarAusencias();
   previa();
 }
+
+// ---------- faltas avisadas pelos pais no WhatsApp da van ----------
+const TRAJ = { AMBOS: 'ida e volta', IDA: 'só a ida', VOLTA: 'só a volta' };
+function ausHoje() { return S.ausencias && S.ausencias.dia === hojeTxt() ? S.ausencias.lista : []; }
+function foraNaViagem(T) { // quem tem falta avisada que vale para esta viagem (ida = buscar em casa; volta = embarcar na escola)
+  const ida = new Set(T.filter(t => t.tipo === 'buscar').flatMap(t => t.alunos)), volta = new Set(T.filter(t => t.tipo === 'emb_escola').flatMap(t => t.alunos));
+  return ausHoje().filter(x => (x.trajeto !== 'VOLTA' && ida.has(x.id)) || (x.trajeto !== 'IDA' && volta.has(x.id))).map(x => x.id);
+}
+async function carregarAusencias() {
+  try {
+    const r = await fetch(AUSENCIAS_URL + '?chave=' + encodeURIComponent(CHAVE) + '&t=' + Date.now());
+    let j = {}; try { j = JSON.parse(await r.text()); } catch (e) {}
+    if (Array.isArray(j)) j = j[0] || {};
+    if (!j || j.ok !== true || !Array.isArray(j.hoje)) return false;
+    S.ausencias = { dia: hojeTxt(), lista: j.hoje.map(x => ({ id: String(x.id), nome: String(x.nome || ''), trajeto: ['IDA', 'VOLTA'].includes(x.trajeto) ? x.trajeto : 'AMBOS' })) };
+    save(); aplicarAusencias(); return true;
+  } catch (e) { return false; }
+}
+function aplicarAusencias() { // falta chegou com a rota andando: tira da rota e avisa o motorista; se a criança já embarcou, o pai fica sabendo
+  const V = S.viagem_; if (!V || !S.ativa) return;
+  const novo = foraNaViagem(V.tarefas), antes = new Set(V.fora || []);
+  const entrou = novo.filter(id => !antes.has(id)), saiu = [...antes].filter(id => !novo.includes(id));
+  if (!entrou.length && !saiu.length) return;
+  V.fora = novo; V.tarde = V.tarde || [];
+  const jaFoi = entrou.filter(id => ['embarcou', 'escola', 'casa'].includes(S.st[id]) || (V.bordo || []).includes(id));
+  const sai = entrou.filter(id => !jaFoi.includes(id));
+  const traj = id => (ausHoje().find(x => x.id === id) || {}).trajeto || 'AMBOS';
+  const porSit = {};
+  jaFoi.filter(id => !V.tarde.includes(id)).forEach(id => { V.tarde.push(id); const k = (S.st[id] || 'embarcou') + '|' + traj(id); (porSit[k] = porSit[k] || []).push(id); });
+  Object.entries(porSit).forEach(([k, l]) => { const [situacao, trajeto] = k.split('|');
+    enviarGrupo('falta_tarde', l.map(id => ({ aluno: id, nome: V.nomes[id] || id })), { situacao, trajeto, horaEmb: (S.hr || {})[l[0]] || '' }); });
+  if (S.sub === 'indo') { replanejar(); rota = null; rotaAlt = null; if (S.idx >= S.pontos.length) { save(); encerrar(true); return; } if (pos) calcularRota(pos); }
+  else if (S.sub === 'chegou') acoesDe(S.pontos[S.idx]).forEach(x => { if (x.faltaAvisada) S.dec[x.tid + '|' + x.aluno] = false; }); // já está na porta: só desmarca, o motorista decide
+  const nomes = l => juntarNomes(l.map(id => V.nomes[id] || id));
+  if (sai.length) { bip(); falar(`Atenção: ${nomes(sai)} ${sai.length > 1 ? 'não vão' : 'não vai'} hoje. Rota refeita.`); toast(`📵 Falta avisada pelo pai: ${nomes(sai)}`, 7000); }
+  if (saiu.length) { falar(`${nomes(saiu)} ${saiu.length > 1 ? 'voltaram' : 'voltou'} para a rota.`); toast(`✅ Voltou para a rota: ${nomes(saiu)}`, 7000); }
+  save(); renderNav(); renderLista(); desenharPontos();
+}
+setInterval(carregarAusencias, 60000);
 const ICON = { casa: '🏠', predio: '🏢', escola: '🏫' };
 const NOME_VIAGEM = { MANHA: 'Manhã', MEIODIA: 'Meio-dia', TARDE: 'Tarde' };
 function viagemPadrao() { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 10 ? 'MANHA' : h < 15 ? 'MEIODIA' : 'TARDE'; }
@@ -291,14 +338,14 @@ function montarTarefas(viagem) {
   return { T, avisos, nomes: Object.fromEntries(alunos.map(a => [a.id, a.nome])) };
 }
 function disponivel(t, e) {
-  if (t.tipo === 'buscar') return !e.faltou.has(t.alunos[0]);
-  if (t.tipo === 'emb_escola') return t.alunos.some(a => !e.faltou.has(a));
+  if (t.tipo === 'buscar') return !e.faltou.has(t.alunos[0]) && !e.fora.has(t.alunos[0]);
+  if (t.tipo === 'emb_escola') return t.alunos.some(a => !e.faltou.has(a) && !e.fora.has(a));
   if (t.tipo === 'deixar') return e.bordo.has(t.alunos[0]);
   if (t.tipo === 'desc_escola') return t.alunos.some(a => e.bordo.has(a)) && t.alunos.every(a => e.bordo.has(a) || e.faltou.has(a) || e.fora.has(a));
   return false;
 }
 function aplicar(t, e) { // efeito padrão (todos aparecem) — usado para planejar
-  if ((t.tipo === 'buscar' && !t.troca) || t.tipo === 'emb_escola') t.alunos.forEach(a => { if (!e.faltou.has(a)) e.bordo.add(a); });
+  if ((t.tipo === 'buscar' && !t.troca) || t.tipo === 'emb_escola') t.alunos.forEach(a => { if (!e.faltou.has(a) && !e.fora.has(a)) e.bordo.add(a); });
   if (t.tipo === 'deixar' || t.tipo === 'desc_escola') t.alunos.forEach(a => e.bordo.delete(a));
   e.feito.add(t.tid);
 }
@@ -334,7 +381,9 @@ function novaViagem(viagem) {
   const naVolta = new Set(m.T.filter(t => t.tipo === 'emb_escola').flatMap(t => t.alunos));
   const naoFoi = hoje.filter(id => naVolta.has(id));
   if (naoFoi.length) m.avisos.push(`Não foram na ida hoje (ficam fora da volta): ${naoFoi.map(id => m.nomes[id] || id).join(', ')}`);
-  S.viagem_ = { viagem, tarefas: m.T, nomes: m.nomes, avisos: m.avisos, bordo: [], faltou: [], fora: [], feito: [], adiar: {}, tent: {}, naoFoi };
+  const fora = foraNaViagem(m.T); // falta avisada pelo pai no WhatsApp
+  if (fora.length) m.avisos.push(`Falta avisada pelos pais hoje: ${fora.map(id => (m.nomes[id] || id) + ' (' + TRAJ[(ausHoje().find(x => x.id === id) || {}).trajeto || 'AMBOS'] + ')').join(', ')}`);
+  S.viagem_ = { viagem, tarefas: m.T, nomes: m.nomes, avisos: m.avisos, bordo: [], faltou: [], fora, feito: [], adiar: {}, tent: {}, naoFoi, tarde: [] };
   S.viagem = viagem;
 }
 function replanejar() { // mantém as paradas já feitas e refaz o resto com o que aconteceu de verdade
@@ -353,19 +402,21 @@ function previa() { // tela inicial: mostra como vai ficar a viagem escolhida
 const VERBO = { buscar: 'buscar', deixar: 'deixar', desc_escola: 'descem', emb_escola: 'embarcam' };
 function acoesDe(par) { // o que fazer nesta parada, aluno por aluno
   const V = S.viagem_; if (!V || !par) return [];
-  const bordo = new Set(V.bordo), faltou = new Set(V.faltou), out = [];
+  const bordo = new Set(V.bordo), faltou = new Set(V.faltou), fora = new Set(V.fora || []), out = [], naPorta = S.sub === 'chegou' && par === S.pontos[S.idx];
   (par.tids || []).forEach(tid => {
     const t = V.tarefas.find(x => x.tid === tid); if (!t) return;
     t.alunos.forEach(a => {
       if (t.tipo === 'desc_escola' && !bordo.has(a) && S.ativa) return;
       if ((t.tipo === 'emb_escola' || t.tipo === 'buscar') && faltou.has(a)) return;
-      out.push({ tid, tipo: t.tipo, aluno: a, nome: V.nomes[a] || a, naoFoi: t.tipo === 'emb_escola' && (V.naoFoi || []).includes(a) });
+      const faltaAvisada = (t.tipo === 'emb_escola' || t.tipo === 'buscar') && fora.has(a) && !bordo.has(a);
+      if (faltaAvisada && !naPorta) return;
+      out.push({ tid, tipo: t.tipo, aluno: a, nome: V.nomes[a] || a, naoFoi: t.tipo === 'emb_escola' && (V.naoFoi || []).includes(a), faltaAvisada });
     });
   });
   return out;
 }
 function resumoParada(par) {
-  const ac = acoesDe(par), g = k => ac.filter(x => x.tipo === k && !x.naoFoi).map(x => x.nome);
+  const ac = acoesDe(par), g = k => ac.filter(x => x.tipo === k && !x.naoFoi && !x.faltaAvisada).map(x => x.nome);
   return [g('buscar').length ? 'Buscar: ' + g('buscar').join(', ') : '', g('deixar').length ? 'Deixar: ' + g('deixar').join(', ') : '',
     g('desc_escola').length ? 'Descem: ' + g('desc_escola').join(', ') : '', g('emb_escola').length ? 'Embarcam: ' + g('emb_escola').join(', ') : ''].filter(Boolean).join(' · ');
 }
@@ -664,11 +715,13 @@ function assumirParada(j) { // traz a parada onde a van realmente parou para a p
 function chegar() {
   const a = S.pontos[S.idx]; S.sub = 'chegou'; rotaAlt = null; desenharRota(); dentro = fora = 0;
   try { navigator.vibrate && navigator.vibrate([400, 150, 400]); } catch (e) {} bip();
-  const ac = acoesDe(a); S.dec = {}; ac.forEach(x => S.dec[x.tid + '|' + x.aluno] = !x.naoFoi); // quem não foi na ida começa desmarcado
-  const g = k => ac.filter(x => x.tipo === k && !x.naoFoi).map(x => x.nome);
-  if (a.tipo === 'escola') falar(`Chegou na ${a.nome}.${g('desc_escola').length ? ' Descem: ' + g('desc_escola').join(', ') + '.' : ''}${g('emb_escola').length ? ' Embarcam: ' + g('emb_escola').join(', ') + '.' : ''}`);
-  else {
-    falar(`Chegou.${g('buscar').length ? ' Buscar ' + g('buscar').join(' e ') + '.' : ''}${g('deixar').length ? ' Deixar ' + g('deixar').join(' e ') + '.' : ''}${a.tipo === 'predio' ? ' Prédio, aguarde na portaria.' : ''}${a.obs ? ' ' + a.obs + '.' : ''}`);
+  const ac = acoesDe(a); S.dec = {}; ac.forEach(x => S.dec[x.tid + '|' + x.aluno] = !x.naoFoi && !x.faltaAvisada); // quem não foi na ida ou tem falta avisada começa desmarcado
+  const g = k => ac.filter(x => x.tipo === k && !x.naoFoi && !x.faltaAvisada).map(x => x.nome);
+  const qtd = l => l.length > 1 ? `${l.length} alunos: ` : '';
+  if (a.tipo === 'escola') S.fala = `Chegou na ${a.nome}.${g('desc_escola').length ? ' Descem ' + qtd(g('desc_escola')) + juntarNomes(g('desc_escola')) + '.' : ''}${g('emb_escola').length ? ' Embarcam ' + qtd(g('emb_escola')) + juntarNomes(g('emb_escola')) + '.' : ''}`;
+  else S.fala = `Chegou.${g('buscar').length ? ' Buscar ' + juntarNomes(g('buscar')) + '.' : ''}${g('deixar').length ? ' Deixar ' + juntarNomes(g('deixar')) + '.' : ''}${a.tipo === 'predio' ? ' Prédio, aguarde na portaria.' : ''}${a.obs ? ' ' + a.obs + '.' : ''}`;
+  clearTimeout(chegar.t); chegar.t = setTimeout(() => { if (S.ativa && S.sub === 'chegou') falar(S.fala); }, 700); // depois do bip, para não atropelar
+  if (a.tipo !== 'escola') {
     enviarGrupo(a.tipo === 'predio' ? 'portaria' : 'chegou', ac.filter(x => x.tipo === 'buscar'), {});
     enviarGrupo('chegou', ac.filter(x => x.tipo === 'deixar'), { modo: 'deixar' });
   }
@@ -676,6 +729,7 @@ function chegar() {
   proxRota = null; setTimeout(precalcular, 1500); enviarPosicao(true); // adianta a rota até a próxima parada
 }
 function sair(auto, unicoNao) {
+  clearTimeout(chegar.t);
   const a = S.pontos[S.idx]; if (!a) return;
   const V = S.viagem_, ac = acoesDe(a), bordo = new Set(V.bordo), faltou = new Set(V.faltou), feito = new Set(V.feito);
   S.hr = S.hr || {}; const h = hora(), desceram = [];
@@ -687,7 +741,7 @@ function sair(auto, unicoNao) {
       const tt = V.tarefas.find(t => t.tid === x.tid) || {};
       if (ok) { if (!tt.troca) bordo.add(x.aluno); S.st[x.aluno] = 'embarcou'; S.hr[x.aluno] = h; emb.push(x); if (x.naoFoi) V.naoFoi = V.naoFoi.filter(id => id !== x.aluno); }
       else { faltou.add(x.aluno); S.st[x.aluno] = 'faltou'; S.hr[x.aluno] = h;
-        if (!x.naoFoi) nao.push(x); // quem não foi na ida já está fora da volta: o pai não recebe aviso
+        if (!x.naoFoi && !x.faltaAvisada) nao.push(x); // não foi na ida / pai já avisou a falta: sem mensagem
         if (x.tipo === 'buscar') { const d = hojeTxt(); if (!S.faltouHoje || S.faltouHoje.dia !== d) S.faltouHoje = { dia: d, ids: [] }; if (!S.faltouHoje.ids.includes(x.aluno)) S.faltouHoje.ids.push(x.aluno); } // se não foi, não volta
         V.tarefas.filter(t => t.tipo === 'deixar' && t.alunos[0] === x.aluno).forEach(t => feito.add(t.tid)); } // não embarcou: não tem o que deixar
     } else if (x.tipo === 'deixar') {
@@ -742,7 +796,7 @@ function renderNav() {
   const um = ac.length === 1 && (ac[0].tipo === 'buscar' || ac[0].tipo === 'deixar');
   $('acoes').innerHTML = um ? '' : ac.map(x => { const k = x.tid + '|' + x.aluno, ok = S.dec[k] !== false, fixo = x.tipo === 'desc_escola';
     const txt = { buscar: ['embarca', 'não veio'], emb_escola: ['embarca', 'não veio'], deixar: ['desce', 'ninguém em casa'], desc_escola: ['desce', 'desce'] }[x.tipo];
-    return `<div class="acao${fixo ? ' fixo' : ''}" data-k="${k}">${x.nome}${x.naoFoi ? ' <small>(não foi na ida)</small>' : ''}<span class="chip${ok ? '' : ' nao'}">${ok ? '✔ ' + txt[0] : '✖ ' + txt[1]}</span></div>`; }).join('');
+    return `<div class="acao${fixo ? ' fixo' : ''}" data-k="${k}">${x.nome}${x.naoFoi ? ' <small>(não foi na ida)</small>' : ''}${x.faltaAvisada ? ' <small>(pai avisou falta)</small>' : ''}<span class="chip${ok ? '' : ' nao'}">${ok ? '✔ ' + txt[0] : '✖ ' + txt[1]}</span></div>`; }).join('');
   document.querySelectorAll('#acoes .acao:not(.fixo)').forEach(el => el.onclick = () => { S.dec[el.dataset.k] = S.dec[el.dataset.k] === false; save(); renderNav(); });
   $('bOk').textContent = um ? (ac[0].tipo === 'deixar' ? '✔ Desceu' : '✔ Embarcou') : '✔ Confirmar';
   $('bNo').hidden = !um; $('bNo').textContent = um && ac[0].tipo === 'deixar' ? '🏠 Ninguém em casa' : '✖ Não apareceu';
@@ -922,6 +976,7 @@ $('bNo').onclick = () => { const a = S.pontos[S.idx], ac = acoesDe(a); if (!ac.l
   if (confirm(ac[0].tipo === 'deixar' ? `Ninguém em casa para receber ${ac[0].nome}? Ele(a) continua na van e o app volta aqui no fim.` : `${ac[0].nome} não apareceu?`)) sair(false, true); };
 document.querySelectorAll('.via').forEach(b => b.onclick = () => { if (S.ativa) return; S.viagem = b.dataset.v; previa(); });
 $('bCheguei').onclick = () => { if (S.sub === 'indo') chegar(); };
+$('bRepetir').onclick = () => { if (S.fala) falar(S.fala); };
 $('bVoz').onclick = () => { $('chkVoz').checked = !$('chkVoz').checked; $('bVoz').textContent = $('chkVoz').checked ? '🔊' : '🔇'; if (!$('chkVoz').checked) try { speechSynthesis.cancel(); } catch (e) {} };
 $('bVisao').onclick = verRotaToda;
 $('bCentro').onclick = voltarASeguir;
