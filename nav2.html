@@ -52,7 +52,7 @@ ol.stops li.done { opacity: .4; } ol.stops li.now { border-color: var(--sign); b
 .inp { width: 100%; min-height: 54px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font: inherit; font-size: 1.05rem; padding: 12px 14px; }
 .inp::placeholder { color: #6c7682; }
 .inp:focus { outline: none; border-color: var(--info); box-shadow: 0 0 0 3px rgba(59,134,240,.18); }
-.tipo, .turno, .via { flex: 1; } .tipo.on, .turno.on, .via.on { border-color: var(--sign); color: var(--sign); background: rgba(255,193,46,.08); }
+.tipo, .turno, .via, .vel { flex: 1; } .tipo.on, .turno.on, .via.on, .vel.on { border-color: var(--sign); color: var(--sign); background: rgba(255,193,46,.08); }
 .escwrap { display: flex; flex-wrap: wrap; gap: 8px; }
 .escb { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; min-height: 52px; padding: 12px 16px; font-size: 1.02rem; font-weight: 600; }
 .escb.on { border-color: var(--sign); color: var(--sign); background: rgba(255,193,46,.1); }
@@ -147,6 +147,11 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
     <button class="ghost" id="bEncerrar" hidden>⏹ Encerrar rota</button>
     <label class="chk"><input type="checkbox" id="chkSim"> Modo simulação (a van anda sozinha na tela, para teste)</label>
     <label class="chk"><input type="checkbox" id="chkVoz" checked> Voz ligada</label>
+    <div id="vozBox" style="display:grid;gap:6px">
+      <select id="vozSel" class="inp" aria-label="Voz do GPS"><option value="">Voz: automática (a mais clara)</option></select>
+      <div class="row"><button class="ghost vel" data-r="0.85">🐢 Devagar</button><button class="ghost vel" data-r="0.95">Normal</button><button class="ghost vel" data-r="1.1">🐇 Rápido</button></div>
+      <button class="ghost" id="bTestaVoz">🔊 Testar voz</button>
+    </div>
     <p class="muted">Deixe o celular no suporte e no carregador. A tela fica sempre ligada durante a rota.</p>
   </div>
   <div class="card">
@@ -210,14 +215,30 @@ function distSeg(p, a, b) { // distância de p ao segmento ab (aprox. plana, em 
 const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : (m >= 100 ? Math.round(m / 10) * 10 : Math.round(m)) + ' m';
 
 // ---------- voz ----------
+const VOZ = (() => { try { return JSON.parse(localStorage.getItem('rv_voz') || '{}'); } catch (e) { return {}; } })();
+const salvarVoz = () => { try { localStorage.setItem('rv_voz', JSON.stringify(VOZ)); } catch (e) {} };
+function vozesPT() { try { return speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)); } catch (e) { return []; } }
+function melhorVoz() { // escolhida pelo motorista; senão a mais clara: Google / online / pt-BR
+  const vs = vozesPT(); if (!vs.length) return null;
+  const esc = VOZ.nome && vs.find(v => v.name === VOZ.nome); if (esc) return esc;
+  const nota = v => (/pt[-_]BR/i.test(v.lang) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService === false ? 1 : 0) - (/compact|eloquence/i.test(v.name) ? 3 : 0);
+  return vs.slice().sort((a, b) => nota(b) - nota(a))[0];
+}
 function falar(t) {
   if (!$('chkVoz').checked || !('speechSynthesis' in window)) return;
   try {
-    const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 1.0; const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang)); if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.volume = 1; u.pitch = 1; u.rate = VOZ.rate || 0.95;
+    const v = melhorVoz(); if (v) { u.voice = v; u.lang = v.lang; }
     clearTimeout(falar.t);
     if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); falar.t = setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 250); } // no Android, falar logo depois de cortar às vezes some
     else speechSynthesis.speak(u);
   } catch (e) {}
+}
+function montarVozes() {
+  const sel = $('vozSel'); if (!sel) return; const vs = vozesPT();
+  sel.innerHTML = '<option value="">Voz: automática (a mais clara)</option>' + vs.map((v, i) => `<option value="${i}">${(v.name || 'Voz ' + (i + 1)).replace(/[<>&"]/g, '')} ${/pt[-_]BR/i.test(v.lang) ? '' : '(' + v.lang + ')'}</option>`).join('');
+  const i = vs.findIndex(v => v.name === VOZ.nome); sel.value = i >= 0 ? String(i) : '';
+  document.querySelectorAll('.vel').forEach(b => b.classList.toggle('on', Number(b.dataset.r) === (VOZ.rate || 0.95)));
 }
 let ac = null;
 function bip() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); [0, .3].forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.4, ac.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + .25); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .3); }); } catch (e) {} }
@@ -1000,6 +1021,11 @@ $('chkSim').onchange = () => { if (S.ativa) { if ($('chkSim').checked) simInicia
 iniciarMapa(); iniciarGPS(); renderLog(); if (!S.ativa) S.viagem = viagemPadrao(); renderLista(); carregar(); descarregar();
 if (S.ativa) { $('start').hidden = true; $('sheet').hidden = false; $('turn').hidden = false; acordar(); renderNav(); }
 try { speechSynthesis && speechSynthesis.getVoices(); } catch (e) {}
+try { speechSynthesis.onvoiceschanged = montarVozes; } catch (e) {}
+montarVozes(); setTimeout(montarVozes, 1500);
+$('vozSel').onchange = () => { const v = vozesPT()[Number($('vozSel').value)]; VOZ.nome = $('vozSel').value === '' || !v ? '' : v.name; salvarVoz(); falar('Esta é a voz do GPS.'); };
+document.querySelectorAll('.vel').forEach(b => b.onclick = () => { VOZ.rate = Number(b.dataset.r); salvarVoz(); montarVozes(); falar('Em cem metros, vire à direita.'); });
+$('bTestaVoz').onclick = () => { if (!$('chkVoz').checked) { $('chkVoz').checked = true; $('bVoz').textContent = '🔊'; } falar('Em cem metros, vire à direita. Próxima parada: Colégio CAIC.'); };
 </script>
 </body>
 </html>
