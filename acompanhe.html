@@ -157,12 +157,12 @@ function mostrar(d) {
       const m = d.min != null ? Math.max(1, Math.round(d.min - d.idade / 60)) : null;
       card.className = 'card big';
       $('titulo').textContent = m ? (m <= 1 ? 'A van está chegando!' : `Chega em ~${m} min`) : 'A van está a caminho';
-      $('sub').textContent = deixar ? `${nome} é o próximo a descer. Fique atento à porta.` : `Vocês são os próximos! Prepare ${nome}.`;
+      $('sub').textContent = deixar ? `Agora é a vez de ${nome} descer. Fique atento à porta.` : `Vocês são os próximos! Prepare ${nome}.`;
       passos(m != null && m <= 2 ? 2 : 1);
     } else { // ainda não é a vez desta família: sem mapa (não mostra a van nas casas dos outros)
       mapaVisivel = false;
       $('titulo').textContent = deixar ? 'A van está a caminho de casa' : 'A van está a caminho';
-      $('sub').textContent = (d.faltam > 0 ? `Faltam ${d.faltam} parada${d.faltam > 1 ? 's' : ''} antes de ${nome}.` : `${nome} é o próximo.`) + ' O mapa aparece quando a van estiver vindo para a sua casa.';
+      $('sub').textContent = (d.faltam > 0 ? `Faltam ${d.faltam} parada${d.faltam > 1 ? 's' : ''} antes de ${nome}.` : `A próxima parada é a de ${nome}.`) + ' O mapa aparece quando a van estiver vindo para a sua casa.';
       passos(1);
     }
   } else if (st === 'chegou') {
