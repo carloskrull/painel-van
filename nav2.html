@@ -505,7 +505,7 @@ function desenharRota() {
 }
 function trocarParaAlt() { // motorista tocou na rota azul-clara: passa a usar ela
   if (!rotaAlt || !rota) return;
-  const velha = rota; rota = rotaAlt; rotaAlt = velha; passo = 0; falado = {}; foraRota = 0; ultimoCalc = Date.now();
+  const velha = rota; rota = prepararRota(rotaAlt); rotaAlt = velha; passo = 0; falado = {}; foraRota = 0; ultimoCalc = Date.now();
   falar('Usando a outra rota'); desenharRota(); renderNav();
 }
 async function calcularRotaToda() { // liga todos os próximos alunos (do aluno da vez até a escola)
@@ -570,7 +570,13 @@ async function precalcular() {
   const de = { lat: pos.lat, lng: pos.lng };
   try { const r = await buscarRota(de, pn, temRumo ? rumoAtual : null); r.de = de; proxRota = r; } catch (e) { proxRota = null; }
 }
-function usarRota(r) { rota = r; rotaAlt = r.alt || null; passo = 0; falado = {}; foraRota = 0; desenharRota(); simReset(); renderNav(); calcularRotaToda(); }
+function prepararRota(r) { // índice da linha onde fica cada manobra + distância acumulada (para medir PELA RUA, não em linha reta)
+  if (!r || !r.coords || r.prep) return r; const C = r.coords; r.acum = [0];
+  for (let i = 1; i < C.length; i++) r.acum[i] = r.acum[i - 1] + dist(C[i - 1], C[i]);
+  let j = 0; (r.steps || []).forEach(st => { let best = j, bd = Infinity; for (let i = j; i < C.length; i++) { const d = dist(C[i], st.loc); if (d < bd) { bd = d; best = i; } if (d > bd + 300) break; } st.ci = best; j = best; });
+  r.prep = true; return r;
+}
+function usarRota(r) { prepararRota(r); if (r.alt) prepararRota(r.alt); rota = r; rotaAlt = r.alt || null; passo = 0; falado = {}; foraRota = 0; desenharRota(); simReset(); renderNav(); calcularRotaToda(); }
 async function calcularRota(de) {
   const alvo = S.pontos[S.idx]; if (!alvo || !de || calculando) return;
   // já calculada enquanto estava parado no ponto? usa na hora
@@ -626,7 +632,7 @@ function enviarPosicao(agora) { // a cada 3 s com a van andando (15 s parada), e
 
 // ---------- posição (GPS real ou simulado) ----------
 let temRumo = false; // só usa o sentido depois que a van andou
-let pos = null, rumoAtual = 0, dentro = 0, fora = 0, vizinho = 0, passou = 0, puloFila = 0;
+let paradaDesde = 0, pos = null, rumoAtual = 0, dentro = 0, fora = 0, vizinho = 0, passou = 0, puloFila = 0;
 function aoMover(p) {
   if (pos && dist(pos, p) > 3 && (p.speed == null || p.speed > 1 || dist(pos, p) > 8)) { rumoAtual = p.heading != null && !isNaN(p.heading) && p.speed > 1.5 ? p.heading : rumo(pos, p); temRumo = true; }
   pos = p;
@@ -641,14 +647,18 @@ function aoMover(p) {
 }
 function checarCurvas(p) {
   const st = rota.steps;
-  // avança o passo quando passa perto da manobra
-  while (passo < st.length - 1 && dist(p, st[passo + 1].loc) < 25) passo++;
   // onde a van está na linha da rota (procura primeiro perto de onde estava, para não pular para outro trecho)
   const C = rota.coords, ini = Math.max(1, (rota.iProg || 1) - 3);
   let dMin = Infinity, iMin = 1, tMin = 0;
   const procura = (de, ate) => { for (let i = de; i < ate; i++) { const r = projSeg(p, C[i - 1], C[i]); if (r.d < dMin) { dMin = r.d; iMin = i; tMin = r.t; } } };
   procura(ini, Math.min(C.length, ini + 80)); if (dMin > 30) procura(1, C.length);
   rota.iProg = iMin;
+  const ao = i => (rota.acum ? rota.acum[i] : 0); // metros pela linha até o ponto i
+  const aqui = rota.acum ? ao(iMin - 1) + (ao(iMin) - ao(iMin - 1)) * tMin : 0;
+  rota.restante = rota.acum ? Math.max(0, ao(C.length - 1) - aqui) : null;
+  // avança o passo só quando a van JÁ PASSOU a manobra pela linha (ou está em cima dela) — antes avançava a 25 m e a próxima curva era falada cedo
+  while (passo < st.length - 1 && st[passo + 1].ci != null && (aqui - ao(st[passo + 1].ci) > 8 || (dist(p, st[passo + 1].loc) < 8 && dMin < 20))) passo++;
+  rota.faltaManobra = st[passo + 1] && st[passo + 1].ci != null ? Math.max(0, ao(st[passo + 1].ci) - aqui) : null;
   // apaga o trecho que a van já passou (igual ao Google)
   if (map && map.getSource && map.getSource('rota') && !rota.offline) {
     const a = C[iMin - 1], b = C[iMin], ponto = { lat: a.lat + (b.lat - a.lat) * tMin, lng: a.lng + (b.lng - a.lng) * tMin };
@@ -665,10 +675,12 @@ function checarCurvas(p) {
     falar('Recalculando a rota'); contraMao = 0; calcularRota(p); return;
   }
   const prox = st[passo + 1]; if (!prox) return;
-  const d = dist(p, prox.loc), ins = instrucao(prox), k = passo + 1;
+  const d = rota.faltaManobra != null ? rota.faltaManobra : dist(p, prox.loc), ins = instrucao(prox), k = passo + 1;
   if (prox.maneuver.type !== 'arrive') {
-    if (d < 350 && d > 120 && !falado[k + 'a']) { falado[k + 'a'] = 1; falar(`Em ${Math.round(d / 50) * 50} metros, ${ins.t.charAt(0).toLowerCase() + ins.t.slice(1)}`); }
-    if (d <= 60 && !falado[k + 'b']) { falado[k + 'b'] = 1; falar(ins.t); }
+    // aviso final pelo TEMPO até a curva (≈ 7 s), como o Google Maps: devagar avisa mais perto, rápido avisa antes
+    const v = Math.max(0, p.speed || 0), fim = Math.max(25, Math.min(80, v * 7));
+    if (d < 350 && d > Math.max(120, fim + 40) && !falado[k + 'a']) { falado[k + 'a'] = 1; falar(`Em ${Math.round(d / 50) * 50} metros, ${ins.t.charAt(0).toLowerCase() + ins.t.slice(1)}`); }
+    if (d <= fim && !falado[k + 'b']) { falado[k + 'b'] = 1; falado[k + 'a'] = 1; falar(ins.t); }
   }
 }
 // um aviso só por parada: o servidor junta por telefone (irmãos = 1 mensagem; famílias diferentes no mesmo prédio = mensagens separadas)
@@ -697,10 +709,15 @@ function checarParada(p) {
       else if (!av.cinco && av.iniMin > lim && m <= lim) { av.cinco = true; avisarACaminho(alvo, m, false); }
     }
     const vel = p.speed || 0, parada = vel < 1.5, devagar = vel < 4; // 1,5 m/s ~ 5 km/h · 4 m/s ~ 15 km/h
-    dentro = ((d <= RAIO_PERTO && devagar) || (d <= RAIO && parada)) ? dentro + 1 : 0;
-    if (dentro >= 2) { chegar(); return; }
+    // chegada: a parada tem que estar no fim do caminho (não 50 m à frente, como num sinal vermelho) e a van parada por uns segundos
+    const rest = rota && rota.restante != null && !rota.offline ? rota.restante : d, noFim = rest <= 25;
+    if (parada && d <= RAIO) paradaDesde = paradaDesde || Date.now(); else paradaDesde = 0;
+    const tParada = paradaDesde ? (Date.now() - paradaDesde) / 1000 : 0;
+    const ok = (d <= RAIO_PERTO && devagar && noFim) || (d <= 40 && noFim && tParada >= 3) || (d <= RAIO && tParada >= 25);
+    dentro = ok ? dentro + 1 : 0;
+    if (dentro >= 2) { paradaDesde = 0; chegar(); return; }
     // ordem livre: a van parou numa parada que não era a próxima do plano -> essa passa a ser a parada de agora
-    if (parada && (p.acc || 0) < 50) {
+    if (parada && (p.acc || 0) < 50 && tParada >= 6) { // parado de verdade (não sinal vermelho) perto de outra parada
       let jm = -1, dm = Infinity;
       for (let j = S.idx + 1; j < S.pontos.length; j++) { const dj = dist(p, S.pontos[j]); if (dj <= RAIO && dj < dm) { dm = dj; jm = j; } }
       if (jm > 0 && dm < d) { if (++puloFila >= 2) { puloFila = 0; assumirParada(jm); return; } } else puloFila = 0;
@@ -832,7 +849,7 @@ function renderNav() {
   const st2 = rota.steps[passo + 2], st1 = rota.steps[passo + 1]; // manobra logo em seguida: chip "Depois ↰"
   if (st1 && st2 && st2.maneuver.type !== 'arrive' && dist(st1.loc, st2.loc) < 250) { $('depoisIcon').textContent = instrucao(st2).i; $('depois').hidden = false; }
   const prox = rota.steps[passo + 1] || rota.steps[rota.steps.length - 1], ins = instrucao(prox);
-  $('turnIcon').textContent = ins.i; $('turnDist').textContent = pos ? fmtDist(dist(pos, prox.loc)) : '—'; $('turnText').textContent = ins.t;
+  $('turnIcon').textContent = ins.i; $('turnDist').textContent = pos ? fmtDist(rota.faltaManobra != null && prox === rota.steps[passo + 1] ? rota.faltaManobra : dist(pos, prox.loc)) : '—'; $('turnText').textContent = ins.t;
 }
 
 // ---------- simulação ----------
