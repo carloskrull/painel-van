@@ -168,7 +168,13 @@ const CHAVE_PADRAO = 'van-58b21d5d71f4';
 // cada van tem a sua chave: abra uma vez o link com ?k=CHAVE_DA_VAN e o celular guarda
 const CHAVE = (() => { try { const k = new URLSearchParams(location.search).get('k'); if (k) localStorage.setItem('rv-chave', k); return k || localStorage.getItem('rv-chave') || CHAVE_PADRAO; } catch (e) { return CHAVE_PADRAO; } })();
 let ROTA_NOME = 'Van';            // nome, empresa, motorista e placa vêm da aba VANS (servidor)
-const ROTAS_URL = 'https://router.project-osrm.org/route/v1/driving/'; // serviço de rotas (teste)
+// serviço de rotas: primeiro o nosso (VPS, mapa de Curitiba e região); se falhar ou o ponto estiver fora do mapa, o servidor público de teste
+const ROTAS_URLS = ['https://osrm-van.srv2012694.hstgr.cloud/route/v1/driving/', 'https://router.project-osrm.org/route/v1/driving/'];
+async function rotaJSON(resto, ms) {
+  let ultimo = null;
+  for (const u of ROTAS_URLS) { try { const j = await buscarJSON(u + resto, ms); if (j && j.code === 'Ok') return j; ultimo = j; } catch (e) {} }
+  if (ultimo) return ultimo; throw new Error('sem rota');
+}
 const MAPA_ESTILO = 'https://tiles.openfreemap.org/styles/liberty';
 const RAIO = 60;                 // metros: só conta "chegou" aqui se a van estiver PARADA
 const RAIO_PERTO = 25;           // metros: conta "chegou" mesmo andando devagar
@@ -507,7 +513,7 @@ async function calcularRotaToda() { // liga todos os próximos alunos (do aluno 
   if (resto.length < 2) { rotaToda = null; rotaTodaChave = chave; desenharRota(); return; }
   if (chave === rotaTodaChave) return; rotaTodaChave = chave;
   try {
-    const j = await buscarJSON(`${ROTAS_URL}${resto.map(p => p.lng + ',' + p.lat).join(';')}?overview=full&geometries=geojson`, 8000);
+    const j = await rotaJSON(`${resto.map(p => p.lng + ',' + p.lat).join(';')}?overview=full&geometries=geojson`, 8000);
     rotaToda = j.routes && j.routes[0] ? j.routes[0].geometry.coordinates.map(c => ({ lng: c[0], lat: c[1] })) : resto.map(p => ({ lat: p.lat, lng: p.lng }));
   } catch (e) { rotaToda = resto.map(p => ({ lat: p.lat, lng: p.lng })); rotaTodaChave = ''; }
   desenharRota();
@@ -548,10 +554,10 @@ async function buscarJSON(url, ms) {
 }
 async function buscarRota(de, alvo, rumoVan) {
   // sentido da van: a rota começa para a FRENTE (sem mandar fazer o retorno à toa)
-  const base = `${ROTAS_URL}${de.lng},${de.lat};${alvo.lng},${alvo.lat}?overview=full&geometries=geojson&steps=true&continue_straight=true&alternatives=true`;
+  const base = `${de.lng},${de.lat};${alvo.lng},${alvo.lat}?overview=full&geometries=geojson&steps=true&continue_straight=true&alternatives=true`;
   let j = null;
-  if (rumoVan != null) { try { j = await buscarJSON(`${base}&bearings=${Math.round(rumoVan)},60;`, 5000); if (j.code !== 'Ok') j = null; } catch (e) { j = null; } }
-  if (!j) j = await buscarJSON(base, 6000);
+  if (rumoVan != null) { try { j = await rotaJSON(`${base}&bearings=${Math.round(rumoVan)},60;`, 5000); if (j.code !== 'Ok') j = null; } catch (e) { j = null; } }
+  if (!j) j = await rotaJSON(base, 6000);
   const rt = j.routes && j.routes[0]; if (!rt) throw 0;
   const montar = r => ({ coords: r.geometry.coordinates.map(c => ({ lng: c[0], lat: c[1] })), steps: r.legs[0].steps.map(s => ({ ...s, loc: { lng: s.maneuver.location[0], lat: s.maneuver.location[1] } })), dur: r.duration, distTotal: r.distance, alvo: alvo.id });
   const principal = montar(rt), r2 = j.routes[1];
