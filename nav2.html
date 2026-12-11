@@ -42,6 +42,14 @@ button:active { transform: scale(.985); }
 .mini { display: flex; justify-content: space-between; gap: 6px; }
 .mini button { background: rgba(255,255,255,.04); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; font-size: .82rem; font-weight: 600; }
 #start { position: fixed; inset: 0; background: var(--bg); z-index: 10; overflow: auto; padding: 18px 16px max(24px, env(safe-area-inset-bottom)); display: grid; align-content: start; gap: 14px; }
+#treinoBar { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 50; background: #7a4dff; color: #fff; font-weight: 700; font-size: .85rem; padding: 6px 14px; border-radius: 999px; pointer-events: none; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+#treinoBar.nav { top: calc(max(10px, env(safe-area-inset-top)) + 146px); left: 12px; transform: none; }
+#start.comTreino { padding-top: 52px; }
+.treinoCard { border-color: #7a4dff; background: rgba(122,77,255,.12); }
+.btn.grande { min-height: 84px; font-size: 1.55rem; }
+.menu2 .ghost { text-align: left; padding: 0 16px; min-height: 56px; font-size: 1.05rem; }
+ol.prev { margin: 0; }
+.aluno { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
 #start h1 { margin: 2px 0 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -.02em; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 12px; }
 .muted { color: var(--muted); font-size: .9rem; margin: 0; }
@@ -102,20 +110,65 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
   <div id="escolha" hidden style="display:grid;gap:8px"><b>Ir para qual parada agora?</b><div id="escolhaLista" style="display:grid;gap:8px"></div><button class="ghost" id="escolhaFechar">Cancelar</button></div>
 </div>
 
-<!-- tela inicial / menu -->
+<!-- faixa do modo treino (aparece por cima de tudo) -->
+<div id="treinoBar" hidden>🧪 TREINO · sem mensagens aos pais</div>
+
+<!-- TELA 1: motorista -->
 <div id="start">
-  <h1 id="titulo">🚐 Rota Van</h1>
-  <div class="card">
-    <div class="row" style="justify-content:space-between"><b>Paradas de hoje</b><span class="muted" id="qtd">—</span></div>
-    <p class="muted" id="listaInfo">Carregando da planilha…</p>
-    <ol class="stops" id="lista"></ol>
-    <button class="btn nav" id="bSalvarOrdem" hidden>💾 Salvar ordem desta viagem</button>
-    <button class="ghost" id="bAtualizar">↻ Atualizar da planilha</button>
-    <button class="ghost" id="bNovo">＋ Cadastrar aluno aqui</button>
+  <div id="tela1" style="display:grid;gap:14px">
+    <div><h1 id="titulo">🚐 Rota Van</h1><p class="muted" id="saud" style="margin:2px 0 0"></p></div>
+    <div id="treinoAviso" class="card treinoCard" hidden>
+      <b>🧪 Modo treino ligado</b>
+      <p class="muted" style="margin:0">A van anda sozinha no mapa, com voz e chegadas, e <b>nenhuma mensagem vai para os pais</b>.</p>
+      <button class="ghost" id="bSairTreino">Sair do treino</button>
+    </div>
+    <div class="card">
+      <div class="row" id="viagens"><button class="ghost via" data-v="MANHA">🌅 Manhã<br><small>casa → escola</small></button><button class="ghost via" data-v="MEIODIA">☀️ Meio-dia<br><small>troca de turno</small></button><button class="ghost via" data-v="TARDE">🌇 Tarde<br><small>escola → casa</small></button></div>
+      <p id="resumo" style="margin:0;font-weight:600">—</p>
+      <p class="muted" id="avisosViagem" style="margin:0"></p>
+      <ol class="stops prev" id="prev"></ol>
+      <p class="muted" id="listaInfo" style="margin:0">Carregando da planilha…</p>
+      <button class="btn go grande" id="bIniciar">▶ Iniciar rota</button>
+      <button class="btn nav" id="bContinuar" hidden>↩ Voltar para a navegação</button>
+      <button class="ghost" id="bEncerrar" hidden>⏹ Encerrar rota</button>
+      <label class="chk"><input type="checkbox" id="chkVoz" checked> Voz ligada</label>
+    </div>
+    <button class="ghost" id="bAjustes" style="border-style:dashed">⚙️ Cadastro e ajustes</button>
+    <p class="muted" style="margin:0;text-align:center">Deixe o celular no suporte e no carregador. A tela fica sempre ligada durante a rota.</p>
   </div>
+
+  <!-- TELA 2: cadastro e ajustes -->
+  <div id="tela2" hidden style="display:grid;gap:14px">
+    <div class="row"><button class="ghost" id="bVoltar1" style="flex:0 0 auto;padding:0 16px">← Voltar</button><h1 style="flex:1">Cadastro e ajustes</h1></div>
+    <div class="card menu2">
+      <button class="ghost" id="bNovo">👦 Cadastrar aluno aqui</button>
+      <button class="ghost" id="bNovaEscola">🏫 Cadastrar escola aqui</button>
+      <button class="ghost" id="bOrdem">🔢 Arrumar a ordem das paradas</button>
+      <button class="ghost" id="bAlunos">📋 Ver alunos e escolas</button>
+      <button class="ghost" id="bTreino">🧪 Simular a rota (treino)</button>
+      <button class="ghost" id="bTestaVoz">🔊 Testar voz</button>
+      <button class="ghost" id="bAtualizar">↻ Atualizar da planilha</button>
+    </div>
+    <div class="card" id="ordemCard" hidden>
+      <div class="row" style="justify-content:space-between"><b>Ordem das paradas</b><span class="muted" id="qtd">—</span></div>
+      <div class="row" id="viagens2"><button class="ghost via" data-v="MANHA">🌅 Manhã<br><small>casa → escola</small></button><button class="ghost via" data-v="MEIODIA">☀️ Meio-dia<br><small>troca de turno</small></button><button class="ghost via" data-v="TARDE">🌇 Tarde<br><small>escola → casa</small></button></div>
+      <p class="muted" style="margin:0">Use ▲ ▼ para mudar e toque em Salvar. Cada viagem tem a sua ordem.</p>
+      <ol class="stops" id="lista"></ol>
+      <button class="btn nav" id="bSalvarOrdem" hidden>💾 Salvar ordem desta viagem</button>
+    </div>
+    <div class="card" id="alunosCard" hidden><b>Alunos e escolas</b><div id="alunosLista" style="display:grid;gap:8px"></div></div>
+    <div class="card">
+      <b>Mensagens enviadas</b>
+      <ul id="log" class="muted" style="margin:0;padding-left:18px;max-height:160px;overflow:auto"></ul>
+    </div>
+    <input type="checkbox" id="chkSim" hidden>
+  </div>
+
+  <!-- TELA 3: formulário de cadastro (tela cheia) -->
   <div class="card" id="cadCard" hidden>
-    <b>Cadastrar aluno nesta posição</b>
-    <p class="muted">Pare a van em frente à casa (ou ao prédio) do aluno antes de salvar.</p>
+    <button class="ghost" id="cVoltar" style="justify-self:start;min-height:40px">← Voltar</button>
+    <b id="cadTit">Cadastrar aluno nesta posição</b>
+    <p class="muted" id="cadDica">Pare a van em frente à casa (ou ao prédio) do aluno antes de salvar.</p>
     <p id="cadGps" class="muted">GPS: procurando…</p>
     <input id="cNome" class="inp" placeholder="Nome do aluno *" autocomplete="off">
     <input id="cResp" class="inp" placeholder="Nome do responsável" autocomplete="off">
@@ -137,22 +190,6 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
     <p class="muted" id="cIrmao" hidden></p>
     <button class="btn go" id="cSalvar" disabled>Salvar aluno aqui</button>
     <button class="ghost" id="cCancelar">Fechar</button>
-  </div>
-  <div class="card">
-    <b>Qual viagem?</b>
-    <div class="row" id="viagens"><button class="ghost via" data-v="MANHA">🌅 Manhã<br><small>casa → escola</small></button><button class="ghost via" data-v="MEIODIA">☀️ Meio-dia<br><small>troca de turno</small></button><button class="ghost via" data-v="TARDE">🌇 Tarde<br><small>escola → casa</small></button></div>
-    <p class="muted" id="avisosViagem"></p>
-    <button class="btn go" id="bIniciar">▶ Iniciar rota</button>
-    <button class="ghost" id="bContinuar" hidden>↩ Voltar para a navegação</button>
-    <button class="ghost" id="bEncerrar" hidden>⏹ Encerrar rota</button>
-    <label class="chk"><input type="checkbox" id="chkSim"> Modo simulação (a van anda sozinha na tela, para teste)</label>
-    <label class="chk"><input type="checkbox" id="chkVoz" checked> Voz ligada</label>
-    <button class="ghost" id="bTestaVoz">🔊 Testar voz</button>
-    <p class="muted">Deixe o celular no suporte e no carregador. A tela fica sempre ligada durante a rota.</p>
-  </div>
-  <div class="card">
-    <b>Mensagens enviadas</b>
-    <ul id="log" class="muted" style="margin:0;padding-left:18px;max-height:160px;overflow:auto"></ul>
   </div>
 </div>
 
@@ -240,6 +277,7 @@ function bip() { try { ac = ac || new (window.AudioContext || window.webkitAudio
 // ---------- envio dos eventos (WhatsApp) com fila ----------
 function enviar(evento, dados) {
   const ev = { chave: CHAVE, rota: ROTA_NOME, evento, hora: hora(), ...dados };
+  if (treino()) { S.log.unshift(hora() + ' · 🧪 (treino, não enviado) ' + descrever(ev)); S.log = S.log.slice(0, 60); save(); renderLog(); return; }
   S.fila.push(ev); S.log.unshift(hora() + ' · ' + descrever(ev)); save(); renderLog(); descarregar();
 }
 let enviando = false;
@@ -453,6 +491,15 @@ function renderLista() {
   document.querySelectorAll('.mv').forEach(b => b.onclick = () => { const i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= S.pontos.length) return; [S.pontos[i], S.pontos[j]] = [S.pontos[j], S.pontos[i]]; S.ordemMudou = true; renderLista(); desenharPontos(); });
   $('bSalvarOrdem').hidden = S.ativa || !S.ordemMudou; $('bSalvarOrdem').textContent = `💾 Salvar ordem da viagem da ${NOME_VIAGEM[S.viagem] || ''}`;
   $('bIniciar').hidden = S.ativa; $('bContinuar').hidden = !S.ativa; $('bEncerrar').hidden = !S.ativa;
+  $('bNovaEscola').hidden = S.ativa;
+  // tela 1: resumo e as primeiras paradas
+  const V = S.viagem_ || {}, criancas = new Set((V.tarefas || []).flatMap(t => t.alunos || [])).size - ((V.fora || []).length);
+  $('saud').textContent = `${saudacao()} ${S.ativa ? 'Rota em andamento.' : 'Confira a viagem e toque em Iniciar.'}`;
+  $('resumo').textContent = n ? `${NOME_VIAGEM[S.viagem] || ''}: ${Math.max(0, criancas)} criança${criancas === 1 ? '' : 's'} · ${n} parada${n === 1 ? '' : 's'}` : `${NOME_VIAGEM[S.viagem] || ''}: nenhuma parada nesta viagem`;
+  const mostra = S.ativa ? S.pontos.slice(S.idx, S.idx + 4) : S.pontos.slice(0, 4), base = S.ativa ? S.idx : 0;
+  $('prev').innerHTML = mostra.map((p, k) => `<li class="${S.ativa && k === 0 ? 'now' : ''}"><span class="badge ${p.tipo === 'escola' ? 'escola' : ''}" style="min-width:30px;height:30px;font-size:.95rem">${base + k + 1}</span><span>${p.nome}<br><small class="muted">${resumoParada(p)}</small></span></li>`).join('')
+    + (S.pontos.length - base > 4 ? `<li class="muted" style="list-style:none">… e mais ${S.pontos.length - base - 4} parada${S.pontos.length - base - 4 === 1 ? '' : 's'}</li>` : '');
+  renderTreino();
 }
 function renderLog() { $('log').innerHTML = S.log.slice(0, 40).map(t => `<li>${t}</li>`).join('') || '<li>Nada enviado ainda.</li>'; }
 
@@ -611,6 +658,7 @@ function linhaQueFalta() { // trecho da rota atual que a van ainda vai percorrer
 }
 let ultPosEnviada = null;
 function enviarPosicao(agora) { // a cada 3 s com a van andando (15 s parada), e na hora quando muda algo
+  if (treino()) return; // treino: o link do pai não mostra a van de mentira
   if (!agora) {
     if (!S.ativa) return;
     const t = Date.now() - ultPosEnvio, andou = pos && ultPosEnviada ? dist(pos, ultPosEnviada) : 999;
@@ -817,7 +865,7 @@ function encerrar(fim) {
   if (fim) { const v = Object.values(S.st); enviar('fim', { viagem: NOME_VIAGEM[S.viagem], embarcaram: v.filter(x => ['embarcou', 'escola', 'casa', 'ninguem'].includes(x)).length, faltaram: v.filter(x => x === 'faltou').length, bordo: nomesBordo }); if (!nomesBordo.length) falar('Viagem finalizada. Bom trabalho!'); }
   S.ativa = false; rota = null; rotaAlt = null; rotaToda = null; rotaTodaChave = ''; simParar(); desenharRota(); save();
   $('depois').hidden = true; $('mapBtns').hidden = true; voltarASeguir();
-  $('turn').hidden = true; $('sheet').hidden = true; $('start').hidden = false; carregar();
+  $('turn').hidden = true; $('sheet').hidden = true; $('start').hidden = false; mostrar('tela1'); carregar();
 }
 
 // ---------- tela de navegação ----------
@@ -901,15 +949,23 @@ function atualizarCadGps() {
   $('cadGps').textContent = p ? `GPS: ✔ precisão boa (±${Math.round(p.acc)} m)` : ult ? `GPS: precisão fraca (±${Math.round(ult.acc)} m). Espere uns segundos, de preferência fora da garagem.` : 'GPS: procurando… (permita a localização)';
   $('cSalvar').disabled = !p || !$('cNome').value.trim();
 }
-function abrirCadastro() {
+let modoCad = 'aluno';
+function abrirCadastro(modo) {
+  modoCad = modo === 'escola' ? 'escola' : 'aluno';
   if (S.ativa) { toast('Encerre a rota antes de cadastrar.'); return; }
   ['cNome', 'cResp', 'cTel', 'cTel2', 'cObs'].forEach(id => $(id).value = '');
-  tipoCad = 'casa'; document.querySelectorAll('.tipo').forEach(b => b.classList.toggle('on', b.dataset.t === 'casa'));
+  tipoCad = modoCad === 'escola' ? 'escola' : 'casa'; document.querySelectorAll('.tipo').forEach(b => { b.classList.toggle('on', b.dataset.t === tipoCad); b.hidden = (b.dataset.t === 'escola') !== (modoCad === 'escola'); });
+  $('cTipo').hidden = modoCad === 'escola';
+  $('cadTit').textContent = modoCad === 'escola' ? 'Cadastrar escola nesta posição' : 'Cadastrar aluno nesta posição';
+  $('cadDica').textContent = modoCad === 'escola' ? 'Pare a van no portão onde as crianças descem antes de salvar.' : 'Pare a van em frente à casa (ou ao prédio) do aluno antes de salvar.';
+  $('cNome').placeholder = modoCad === 'escola' ? 'Nome da escola * (ex.: Colégio CAIC)' : 'Nome do aluno *';
+  ['cResp', 'cTel', 'cTel2'].forEach(id => $(id).hidden = modoCad === 'escola');
+  $('cSalvar').textContent = modoCad === 'escola' ? 'Salvar escola aqui' : 'Salvar aluno aqui';
   turnoCad = 'MANHA'; document.querySelectorAll('.turno').forEach(b => b.classList.toggle('on', b.dataset.t === 'MANHA'));
   escolaCad = ''; mesmaCasa = null; $('cIrmao').hidden = true; renderEscolasCad();
   idaCad = voltaCad = 'VAN'; marcarViagem();
-  $('cTurno').hidden = $('cEscBox').hidden = $('cViaBox').hidden = false;
-  $('cadCard').hidden = false; atualizarCadGps(); $('cadCard').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('cNome').focus(), 300);
+  $('cTurno').hidden = $('cEscBox').hidden = $('cViaBox').hidden = modoCad === 'escola';
+  mostrar('cad'); atualizarCadGps(); setTimeout(() => $('cNome').focus(), 300);
 }
 async function salvarCadastro() {
   const pGps = posCadastro(); const nome = $('cNome').value.trim();
@@ -936,8 +992,8 @@ async function salvarCadastro() {
     // a escola fica sempre por último: empurra se o aluno novo passou dela
     const pular = tipoCad !== 'escola' ? esc.filter(e => (e.ordem || 0) <= ordem).map((e, i) => ({ ID: e.id, ORDEM: ordem + 1 + i })) : [];
     if (pular.length) await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, acao: 'ordem', lista: pular }) });
-    falar(`${nome} cadastrado.`); toast(`✔ ${nome} salvo na posição ${ordem}`, 3000);
-    if (tipoCad === 'escola') { $('cadCard').hidden = true; }
+    falar(`${nome} ${tipoCad === 'escola' ? 'cadastrada' : 'cadastrado'}.`); toast(`✔ ${nome} salvo na posição ${ordem}`, 3000);
+    if (tipoCad === 'escola') { mostrar('tela2'); }
     else { // continua aberto para um irmão: endereço e WhatsApp já preenchidos
       mesmaCasa = { lat: p.lat, lng: p.lng, acc: p.acc };
       $('cNome').value = ''; escolaCad = ''; renderEscolasCad();
@@ -947,7 +1003,7 @@ async function salvarCadastro() {
     }
     setTimeout(carregar, 2000);
   } catch (e) { toast('Não consegui salvar. Confira a internet e tente de novo.', 3500); }
-  $('cSalvar').textContent = 'Salvar aluno aqui'; atualizarCadGps();
+  $('cSalvar').textContent = modoCad === 'escola' ? 'Salvar escola aqui' : 'Salvar aluno aqui'; atualizarCadGps();
 }
 
 // ---------- salvar a ordem de cada viagem (personalizada pelo dono) ----------
@@ -988,6 +1044,25 @@ let lock = null;
 async function acordar() { try { if ('wakeLock' in navigator) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.ativa) acordar(); });
 
+// ---------- telas: 1 = motorista · 2 = cadastro e ajustes · cad = formulário ----------
+function mostrar(t) {
+  $('tela1').hidden = t !== 'tela1'; $('tela2').hidden = t !== 'tela2'; $('cadCard').hidden = t !== 'cad';
+  if (t === 'tela2') { renderLista(); renderLog(); }
+  $('start').scrollTop = 0;
+}
+const treino = () => $('chkSim').checked;
+function renderTreino() { $('treinoBar').hidden = !treino(); $('treinoBar').classList.toggle('nav', $('start').hidden); $('start').classList.toggle('comTreino', treino()); $('treinoAviso').hidden = !treino(); $('bSairTreino').hidden = S.ativa; }
+function saudacao() { const h = new Date().getHours(); return h < 12 ? 'Bom dia!' : h < 18 ? 'Boa tarde!' : 'Boa noite!'; }
+function renderAlunos() {
+  const L = (S.lugares || []).concat(S.semLocal || []), esc = L.filter(x => x.tipo === 'escola'), al = L.filter(x => x.tipo !== 'escola');
+  const T = { MANHA: '🌅 Manhã', TARDE: '🌇 Tarde', INTEGRAL: '🕘 Integral' }, VI = { AMBAS: '', IDA: ' · só ida', VOLTA: ' · só volta' };
+  const sem = x => !(isFinite(x.lat) && isFinite(x.lng)) ? ' · ⚠ sem localização' : '';
+  $('alunosLista').innerHTML = `<p class="muted" style="margin:0">${al.length} alunos · ${esc.length} escolas</p>`
+    + al.slice().sort((a, b) => a.nome.localeCompare(b.nome)).map(x => `<div class="aluno"><b>${x.nome}</b><br><small class="muted">${T[x.turno] || ''} · ${x.escola || '⚠ sem escola'}${x.troca ? ' · 🔄 troca' : ''}${VI[x.viagens] || ''}${x.resp ? ' · resp.: ' + x.resp : ''}${sem(x)}</small></div>`).join('')
+    + (esc.length ? '<p class="muted" style="margin:6px 0 0">Escolas</p>' + esc.map(x => `<div class="aluno">🏫 <b>${x.nome}</b>${sem(x) ? '<br><small class="muted">' + sem(x).slice(3) + '</small>' : ''}</div>`).join('') : '')
+    + '<p class="muted" style="margin:6px 0 0">Para tirar um aluno da van: na planilha, coluna ATIVO = NÃO.</p>';
+}
+
 // ---------- botões ----------
 $('bIniciar').onclick = () => {
   novaViagem(S.viagem || viagemPadrao()); S.idx = 0; S.pontos = planejar(pos);
@@ -1003,13 +1078,21 @@ $('bIniciar').onclick = () => {
 };
 $('bContinuar').onclick = () => { $('start').hidden = true; $('sheet').hidden = false; $('turn').hidden = false; renderNav(); if ($('chkSim').checked && !simT) simIniciar(); };
 $('bEncerrar').onclick = () => { const nb = ((S.viagem_ || {}).bordo || []).length; if (confirm(nb ? `Ainda tem ${nb} criança(s) marcada(s) a bordo. Encerrar mesmo assim?` : 'Encerrar a viagem agora?')) encerrar(false); };
-$('bMenu').onclick = () => { $('start').hidden = false; renderLista(); };
+$('bMenu').onclick = () => { $('start').hidden = false; mostrar('tela1'); renderLista(); };
+$('bAjustes').onclick = () => mostrar('tela2');
+$('bVoltar1').onclick = () => { mostrar('tela1'); renderLista(); };
+$('cVoltar').onclick = () => mostrar('tela2');
+$('bOrdem').onclick = () => { $('alunosCard').hidden = true; $('ordemCard').hidden = !$('ordemCard').hidden; renderLista(); if (!$('ordemCard').hidden) $('ordemCard').scrollIntoView({ behavior: 'smooth' }); };
+$('bAlunos').onclick = () => { $('ordemCard').hidden = true; $('alunosCard').hidden = !$('alunosCard').hidden; renderAlunos(); if (!$('alunosCard').hidden) $('alunosCard').scrollIntoView({ behavior: 'smooth' }); };
+$('bTreino').onclick = () => { if (S.ativa) { toast('Encerre a rota antes de treinar.'); return; } $('chkSim').checked = true; renderTreino(); mostrar('tela1'); toast('🧪 Modo treino: escolha a viagem e toque em Iniciar.', 3500); };
+$('bSairTreino').onclick = () => { if (S.ativa) return; $('chkSim').checked = false; renderTreino(); };
+$('bNovaEscola').onclick = () => abrirCadastro('escola');
 $('bAtualizar').onclick = carregar;
 $('bSalvarOrdem').onclick = salvarOrdem;
 $('bOutra').onclick = abrirEscolha;
 $('escolhaFechar').onclick = () => { $('escolha').hidden = true; };
-$('bNovo').onclick = abrirCadastro;
-$('cCancelar').onclick = () => { $('cadCard').hidden = true; };
+$('bNovo').onclick = () => abrirCadastro('aluno');
+$('cCancelar').onclick = () => mostrar('tela2');
 $('cSalvar').onclick = salvarCadastro;
 $('cNome').oninput = atualizarCadGps;
 document.querySelectorAll('.tipo').forEach(b => b.onclick = () => { tipoCad = b.dataset.t; document.querySelectorAll('.tipo').forEach(x => x.classList.toggle('on', x === b)); $('cTurno').hidden = $('cEscBox').hidden = $('cViaBox').hidden = tipoCad === 'escola'; });
