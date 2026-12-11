@@ -240,7 +240,7 @@ const VEL_SIM = 14;              // m/s no modo simulação (~50 km/h)
 const ACOMP_URL = 'https://carloskrull.github.io/painel-van/acompanhe.html';
 const POSICAO_URL = BASE + 'rv-posicao';
 const AUSENCIAS_URL = BASE + 'rv-ausencias'; // faltas avisadas pelos pais no WhatsApp da van
-let EMPRESA = 'Transporte Escolar', MOTORISTA = '', PLACA = '';
+let EMPRESA = 'Transporte Escolar', MOTORISTA = '', PLACA = '', MARCA = {};
 // ==================================================
 const KEY = 'van-nav-v2-' + CHAVE; // cada van guarda a sua rota
 const $ = id => document.getElementById(id);
@@ -248,7 +248,8 @@ const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', min
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!S) S = { pontos: [], ativa: false, idx: 0, sub: 'indo', st: {}, av: {}, log: [], fila: [] };
 S.fila = S.fila || []; S.log = S.log || []; S.semLocal = S.semLocal || []; S.lugares = S.lugares || []; S.dec = S.dec || {};
-function aplicarVan(v) { if (!v) return; ROTA_NOME = v.nome || ROTA_NOME; EMPRESA = v.empresa || EMPRESA; MOTORISTA = v.motorista || ''; PLACA = v.placa || ''; const t = document.getElementById('titulo'); if (t) t.textContent = ROTA_NOME;
+function aplicarVan(v) { if (!v) return; ROTA_NOME = v.nome || ROTA_NOME; EMPRESA = v.empresa || EMPRESA; MOTORISTA = v.motorista || ''; PLACA = v.placa || '';
+  MARCA = { logo: v.logo || '', cor: v.cor || '', cor2: v.cor2 || '', telefone: v.telefone || '', modelo: v.modelo || '' }; // vai junto para a tela do pai const t = document.getElementById('titulo'); if (t) t.textContent = ROTA_NOME;
   const url = u => /^https:\/\/[^\s"'()<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : '';
   const capa = document.getElementById('capa'); if (!capa) return;
   const foto = url(v.foto), logo = url(v.logo), cor = /^#[0-9a-f]{3,8}$/i.test(String(v.cor || '').trim()) ? String(v.cor).trim() : '';
@@ -700,7 +701,7 @@ function enviarPosicao(agora) { // a cada 3 s com a van andando (15 s parada), e
     return { id: a, nome: V.nomes[a], tipo: t.lugar.tipo, lat: t.lugar.lat, lng: t.lugar.lng, ordem: ip < 0 ? 999 : ip, faltam: ip < 0 ? 0 : Math.max(0, ip - S.idx),
       tok: tokDe(a), hora: (S.hr || {})[a] || '', st, modo: t.tipo };
   });
-  const corpo = { chave: CHAVE, rota: ROTA_NOME, empresa: EMPRESA, motorista: MOTORISTA, placa: PLACA, ativa: !!S.ativa,
+  const corpo = { chave: CHAVE, rota: ROTA_NOME, empresa: EMPRESA, motorista: MOTORISTA, placa: PLACA, ...MARCA, ativa: !!S.ativa,
     idx: S.idx, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, rumo: Math.round(rumoAtual || 0), min: pos && S.ativa ? minutosRestantes(pos) : null, alunos, linha: linhaQueFalta() };
   try { fetch(POSICAO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true }).catch(() => {}); } catch (e) {}
 }
