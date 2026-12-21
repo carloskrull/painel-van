@@ -149,7 +149,7 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
 <div id="start">
   <div id="tela1" style="display:grid;gap:12px">
     <div id="capa">
-      <svg id="capaCena" viewBox="0 0 360 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="320" fill="#2B5DB5"/><circle cx="318" cy="46" r="22" fill="#FFE27A" opacity=".9"/><rect y="215" width="360" height="105" fill="#3A3F48"/><rect y="252" width="360" height="5" fill="#F2B90F" opacity=".55"/><g transform="translate(178,96) scale(1)"><path d="M0 22 Q0 10 12 10 H140 Q152 10 160 24 L170 48 Q172 54 172 60 V74 Q172 80 166 80 H6 Q0 80 0 74 Z" style="fill:var(--cor)" stroke="#0b1b33" stroke-width="2"/><rect y="52" width="172" height="8" style="fill:var(--cor2)"/><rect x="10" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="44" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="78" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="112" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><path d="M146 18 H152 Q156 18 158 22 L165 38 H146 Z" fill="#D6E6FA"/><rect x="58" y="62" width="50" height="11" rx="2" fill="#FFD400" stroke="#0b1b33"/><text x="83" y="71" text-anchor="middle" font-size="8" font-weight="800" fill="#111" font-family="sans-serif">ESCOLAR</text><circle cx="34" cy="82" r="12" fill="#222"/><circle cx="34" cy="82" r="5" fill="#999"/><circle cx="138" cy="82" r="12" fill="#222"/><circle cx="138" cy="82" r="5" fill="#999"/></g></svg>
+      <svg id="capaCena" viewBox="0 0 360 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="320" fill="#2B5DB5"/><circle cx="318" cy="46" r="22" fill="#FFE27A" opacity=".9"/><rect y="215" width="360" height="105" fill="#3A3F48"/><rect y="252" width="360" height="5" fill="#F2B90F" opacity=".55"/><g transform="translate(186,128) scale(.92)"><path d="M0 22 Q0 10 12 10 H140 Q152 10 160 24 L170 48 Q172 54 172 60 V74 Q172 80 166 80 H6 Q0 80 0 74 Z" style="fill:var(--cor)" stroke="#0b1b33" stroke-width="2"/><rect y="52" width="172" height="8" style="fill:var(--cor2)"/><rect x="10" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="44" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="78" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="112" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><path d="M146 18 H152 Q156 18 158 22 L165 38 H146 Z" fill="#D6E6FA"/><rect x="58" y="62" width="50" height="11" rx="2" fill="#FFD400" stroke="#0b1b33"/><text x="83" y="71" text-anchor="middle" font-size="8" font-weight="800" fill="#111" font-family="sans-serif">ESCOLAR</text><circle cx="34" cy="82" r="12" fill="#222"/><circle cx="34" cy="82" r="5" fill="#999"/><circle cx="138" cy="82" r="12" fill="#222"/><circle cx="138" cy="82" r="5" fill="#999"/></g></svg>
       <div>
         <div class="capaTxt"><img id="capaLogo" alt="" hidden><div><div id="capaEmpresa">Transporte escolar</div><h1 id="titulo">🚐 Rota Van</h1><p id="saud"></p></div></div>
         <p id="resumo">—</p>
@@ -165,20 +165,11 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
       <button class="ghost" id="bSairTreino">Sair do treino</button>
     </div>
     <div class="seg" id="viagens"><button class="ghost via" data-v="MANHA">🌅 Manhã<br><small>casa → escola</small></button><button class="ghost via" data-v="MEIODIA">☀️ Meio-dia<br><small>troca de turno</small></button><button class="ghost via" data-v="TARDE">🌇 Tarde<br><small>escola → casa</small></button></div>
-    <div class="kpis">
-      <div class="kpi"><small>CRIANÇAS HOJE</small><b id="kCri">—</b></div>
-      <div class="kpi"><small>PARADAS</small><b id="kPar">—</b></div>
-      <div class="kpi"><small>FALTAS AVISADAS</small><b id="kFal">0</b><span id="kFalN"></span></div>
-      <div class="kpi"><small>ESCOLAS</small><b id="kEsc">—</b><span id="kEscN"></span></div>
-    </div>
-    <div class="card">
-      <span class="kpiT">PRÓXIMAS PARADAS</span>
-      <ol class="stops prev" id="prev"></ol>
-      <p class="muted" id="avisosViagem" style="margin:0"></p>
-      <p class="muted" id="listaInfo" style="margin:0">Carregando da planilha…</p>
-    </div>
+    <ol class="stops prev" id="prev" hidden></ol>
+    <p class="muted" id="avisosViagem" style="margin:0;text-align:center"></p>
+    <p class="muted" id="listaInfo" style="margin:0;text-align:center">Carregando da planilha…</p>
     <button class="ghost" id="bEncerrar" hidden>⏹ Encerrar rota</button>
-    <div class="rodape1"><label class="chk"><input type="checkbox" id="chkVoz" checked> Voz ligada</label><button class="ghost" id="bAjustes" style="border-style:dashed">⚙️ Cadastro e ajustes</button></div>
+    <button class="ghost" id="bAjustes" style="border-style:dashed">⚙️ Cadastro e ajustes</button>
     <p class="muted" style="margin:0;text-align:center">Deixe o celular no suporte e no carregador. A tela fica sempre ligada durante a rota.</p>
   </div>
 
@@ -192,6 +183,7 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
       <button class="ghost" id="bAlunos">📋 Ver alunos e escolas</button>
       <button class="ghost" id="bTreino">🧪 Simular a rota (treino)</button>
       <button class="ghost" id="bTestaVoz">🔊 Testar voz</button>
+      <label class="chk"><input type="checkbox" id="chkVoz" checked> Voz ligada</label>
       <button class="ghost" id="bAtualizar">↻ Atualizar da planilha</button>
     </div>
     <div class="card" id="ordemCard" hidden>
@@ -550,11 +542,8 @@ function renderLista() {
   // tela 1: resumo e as primeiras paradas
   const V = S.viagem_ || {}, criancas = new Set((V.tarefas || []).flatMap(t => t.alunos || [])).size - ((V.fora || []).length);
   $('saud').textContent = `${saudacao().replace('!', '')}${MOTORISTA ? ', ' + MOTORISTA : ''}! ${S.ativa ? 'Rota em andamento.' : ''}`.trim();
-  const fora = (V.fora || []).filter((x, k, l) => l.indexOf(x) === k), escs = S.pontos.filter(p => p.tipo === 'escola').map(p => p.nome);
-  $('kCri').textContent = Math.max(0, criancas); $('kPar').textContent = n;
-  $('kFal').textContent = fora.length; $('kFalN').textContent = fora.map(id => V.nomes && V.nomes[id] || '').filter(Boolean).join(', ');
-  $('kEsc').textContent = escs.length; $('kEscN').textContent = escs.join(', ');
-  $('resumo').textContent = n ? `${NOME_VIAGEM[S.viagem] || ''} · ${Math.max(0, criancas)} criança${criancas === 1 ? '' : 's'}` : `${NOME_VIAGEM[S.viagem] || ''} · nenhuma parada`;
+  const nf = new Set(V.fora || []).size;
+  $('resumo').textContent = n ? `${NOME_VIAGEM[S.viagem] || ''} · ${Math.max(0, criancas)} criança${criancas === 1 ? '' : 's'} · ${n} parada${n === 1 ? '' : 's'}${nf ? ` · ${nf} falta${nf === 1 ? '' : 's'} avisada${nf === 1 ? '' : 's'}` : ''}` : `${NOME_VIAGEM[S.viagem] || ''} · nenhuma parada`;
   const mostra = S.ativa ? S.pontos.slice(S.idx, S.idx + 4) : S.pontos.slice(0, 4), base = S.ativa ? S.idx : 0;
   $('prev').innerHTML = mostra.map((p, k) => `<li class="${S.ativa && k === 0 ? 'now' : ''}"><span class="badge ${p.tipo === 'escola' ? 'escola' : ''}" style="min-width:30px;height:30px;font-size:.95rem">${base + k + 1}</span><span>${p.nome}<br><small class="muted">${resumoParada(p)}</small></span></li>`).join('')
     + (S.pontos.length - base > 4 ? `<li class="muted" style="list-style:none">… e mais ${S.pontos.length - base - 4} parada${S.pontos.length - base - 4 === 1 ? '' : 's'}</li>` : '');
