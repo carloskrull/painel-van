@@ -48,11 +48,16 @@ button:active { transform: scale(.985); }
 #start .ghost:hover { background: #22437F; }
 #start .inp { background: #fff; color: #13233F; border-color: var(--line); }
 #start .turno.on, #start .tipo.on, #start .ida.on, #start .volta.on { background: #FFF3C4; border-color: var(--cor2); color: #13233F; }
-#capa { position: relative; min-height: 300px; border-radius: 24px; overflow: hidden; background: var(--cor) center/cover no-repeat; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; color: #fff; }
-#capa::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,0) 45%, rgba(0,0,0,.6)); pointer-events: none; }
+#capa { position: relative; min-height: 300px; flex: 1; border-radius: 24px; overflow: hidden; background: #2B5DB5 center/cover no-repeat; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; color: #fff; }
+#capa::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,0) 35%); pointer-events: none; }
+#capa.comFoto::before { background: linear-gradient(to bottom, rgba(0,0,0,.5), rgba(0,0,0,0) 40%, rgba(0,0,0,.45)); }
 #capa.comFoto #capaCena { display: none; }
-#capaCena { position: absolute; inset: 0; width: 100%; height: 100%; }
-#capa > *:not(#capaCena) { position: relative; }
+#capaCena { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: auto; }
+#tela1:not([hidden]) { display: flex !important; flex-direction: column; min-height: calc(100dvh - 18px - max(24px, env(safe-area-inset-bottom))); }
+#start.comTreino #tela1:not([hidden]) { min-height: calc(100dvh - 52px - max(24px, env(safe-area-inset-bottom))); }
+#capa > *:not(#capaCena) { position: relative; z-index: 2; }
+#capa::before { z-index: 1; }
+#capaCena { z-index: 0; }
 .capaTxt { display: flex; align-items: center; gap: 12px; }
 #capaLogo { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 #capaEmpresa { font-size: .85rem; font-weight: 600; opacity: .9; }
@@ -149,7 +154,7 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
 <div id="start">
   <div id="tela1" style="display:grid;gap:12px">
     <div id="capa">
-      <svg id="capaCena" viewBox="0 0 360 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="320" fill="#2B5DB5"/><circle cx="318" cy="46" r="22" fill="#FFE27A" opacity=".9"/><rect y="215" width="360" height="105" fill="#3A3F48"/><rect y="252" width="360" height="5" fill="#F2B90F" opacity=".55"/><g transform="translate(186,128) scale(.92)"><path d="M0 22 Q0 10 12 10 H140 Q152 10 160 24 L170 48 Q172 54 172 60 V74 Q172 80 166 80 H6 Q0 80 0 74 Z" style="fill:var(--cor)" stroke="#0b1b33" stroke-width="2"/><rect y="52" width="172" height="8" style="fill:var(--cor2)"/><rect x="10" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="44" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="78" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="112" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><path d="M146 18 H152 Q156 18 158 22 L165 38 H146 Z" fill="#D6E6FA"/><rect x="58" y="62" width="50" height="11" rx="2" fill="#FFD400" stroke="#0b1b33"/><text x="83" y="71" text-anchor="middle" font-size="8" font-weight="800" fill="#111" font-family="sans-serif">ESCOLAR</text><circle cx="34" cy="82" r="12" fill="#222"/><circle cx="34" cy="82" r="5" fill="#999"/><circle cx="138" cy="82" r="12" fill="#222"/><circle cx="138" cy="82" r="5" fill="#999"/></g></svg>
+      <svg id="capaCena" viewBox="0 0 360 320" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect width="360" height="320" fill="#2B5DB5"/><circle cx="318" cy="46" r="22" fill="#FFE27A" opacity=".9"/><rect y="215" width="360" height="105" fill="#3A3F48"/><rect y="252" width="360" height="5" fill="#F2B90F" opacity=".55"/><g transform="translate(77,116) scale(1.2)"><path d="M0 22 Q0 10 12 10 H140 Q152 10 160 24 L170 48 Q172 54 172 60 V74 Q172 80 166 80 H6 Q0 80 0 74 Z" style="fill:var(--cor)" stroke="#0b1b33" stroke-width="2"/><rect y="52" width="172" height="8" style="fill:var(--cor2)"/><rect x="10" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="44" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="78" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="112" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><path d="M146 18 H152 Q156 18 158 22 L165 38 H146 Z" fill="#D6E6FA"/><rect x="58" y="62" width="50" height="11" rx="2" fill="#FFD400" stroke="#0b1b33"/><text x="83" y="71" text-anchor="middle" font-size="8" font-weight="800" fill="#111" font-family="sans-serif">ESCOLAR</text><circle cx="34" cy="82" r="12" fill="#222"/><circle cx="34" cy="82" r="5" fill="#999"/><circle cx="138" cy="82" r="12" fill="#222"/><circle cx="138" cy="82" r="5" fill="#999"/></g></svg>
       <div>
         <div class="capaTxt"><img id="capaLogo" alt="" hidden><div><div id="capaEmpresa">Transporte escolar</div><h1 id="titulo">🚐 Rota Van</h1><p id="saud"></p></div></div>
         <p id="resumo">—</p>
