@@ -48,7 +48,7 @@ button:active { transform: scale(.985); }
 #start .ghost:hover { background: #22437F; }
 #start .inp { background: #fff; color: #13233F; border-color: var(--line); }
 #start .turno.on, #start .tipo.on, #start .ida.on, #start .volta.on { background: #FFF3C4; border-color: var(--cor2); color: #13233F; }
-#capa { position: relative; min-height: 350px; border-radius: 24px; overflow: hidden; background: var(--cor) center/cover no-repeat; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; color: #fff; }
+#capa { position: relative; min-height: 300px; border-radius: 24px; overflow: hidden; background: var(--cor) center/cover no-repeat; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; color: #fff; }
 #capa::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,0) 45%, rgba(0,0,0,.6)); pointer-events: none; }
 #capa.comFoto #capaCena { display: none; }
 #capaCena { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -157,7 +157,6 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
       <div class="capaBotoes">
         <button class="btn go grande" id="bIniciar">▶ Iniciar rota</button>
         <button class="btn nav" id="bContinuar" hidden>↩ Voltar para a navegação</button>
-        <div class="pills"><button class="pill" id="pTreino">🧪 Treino</button><button class="pill" id="pCad">👦 Cadastrar aluno</button><button class="pill" id="pAlunos">📋 Alunos</button></div>
       </div>
     </div>
     <div id="treinoAviso" class="card treinoCard" hidden>
@@ -555,7 +554,6 @@ function renderLista() {
   $('kCri').textContent = Math.max(0, criancas); $('kPar').textContent = n;
   $('kFal').textContent = fora.length; $('kFalN').textContent = fora.map(id => V.nomes && V.nomes[id] || '').filter(Boolean).join(', ');
   $('kEsc').textContent = escs.length; $('kEscN').textContent = escs.join(', ');
-  $('pCad').hidden = $('pTreino').hidden = S.ativa;
   $('resumo').textContent = n ? `${NOME_VIAGEM[S.viagem] || ''} · ${Math.max(0, criancas)} criança${criancas === 1 ? '' : 's'}` : `${NOME_VIAGEM[S.viagem] || ''} · nenhuma parada`;
   const mostra = S.ativa ? S.pontos.slice(S.idx, S.idx + 4) : S.pontos.slice(0, 4), base = S.ativa ? S.idx : 0;
   $('prev').innerHTML = mostra.map((p, k) => `<li class="${S.ativa && k === 0 ? 'now' : ''}"><span class="badge ${p.tipo === 'escola' ? 'escola' : ''}" style="min-width:30px;height:30px;font-size:.95rem">${base + k + 1}</span><span>${p.nome}<br><small class="muted">${resumoParada(p)}</small></span></li>`).join('')
@@ -1141,9 +1139,6 @@ $('bContinuar').onclick = () => { $('start').hidden = true; $('sheet').hidden = 
 $('bEncerrar').onclick = () => { const nb = ((S.viagem_ || {}).bordo || []).length; if (confirm(nb ? `Ainda tem ${nb} criança(s) marcada(s) a bordo. Encerrar mesmo assim?` : 'Encerrar a viagem agora?')) encerrar(false); };
 $('bMenu').onclick = () => { $('start').hidden = false; mostrar('tela1'); renderLista(); };
 $('bAjustes').onclick = () => mostrar('tela2');
-$('pTreino').onclick = () => $('bTreino').click();
-$('pCad').onclick = () => abrirCadastro('aluno');
-$('pAlunos').onclick = () => { mostrar('tela2'); $('ordemCard').hidden = true; $('alunosCard').hidden = false; renderAlunos(); setTimeout(() => $('alunosCard').scrollIntoView({ behavior: 'smooth' }), 50); };
 $('bVoltar1').onclick = () => { mostrar('tela1'); renderLista(); };
 $('cVoltar').onclick = () => mostrar('tela2');
 $('bOrdem').onclick = () => { $('alunosCard').hidden = true; $('ordemCard').hidden = !$('ordemCard').hidden; renderLista(); if (!$('ordemCard').hidden) $('ordemCard').scrollIntoView({ behavior: 'smooth' }); };
