@@ -43,23 +43,40 @@ button:active { transform: scale(.985); }
 .mini button { background: rgba(255,255,255,.04); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; font-size: .82rem; font-weight: 600; }
 #start { position: fixed; inset: 0; background: var(--bg); z-index: 10; overflow: auto; padding: 18px 16px max(24px, env(safe-area-inset-bottom)); display: grid; align-content: start; gap: 14px; }
 #treinoBar { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 50; background: #7a4dff; color: #fff; font-weight: 700; font-size: .85rem; padding: 6px 14px; border-radius: 999px; pointer-events: none; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
-#start { --bg:#F3F6FB; --panel:#ffffff; --panel2:#EEF3FA; --ink:#13233F; --muted:#51627E; --line:#D5DEEC; --cor:#1E4FA3; --cor2:#F2B90F; color: var(--ink); }
-#start .ghost { background: #fff; }
-#start .ghost:hover { background: #EEF3FA; }
-#start .inp { background: #fff; color: var(--ink); border-color: var(--line); }
-#start .via.on, #start .turno.on, #start .tipo.on, #start .ida.on, #start .volta.on { background: #DCE7F7; border-color: var(--cor); color: #0f2a5c; }
-#capa { position: relative; min-height: 185px; border-radius: 22px; overflow: hidden; background: #DCE7F7 center/cover no-repeat; border-bottom: 6px solid var(--cor2); display: flex; align-items: flex-end; padding: 14px 16px; color: #0f2a5c; }
-#capa.comFoto { color: #fff; }
-#capa.comFoto::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.65), rgba(0,0,0,.05) 70%); }
-#capa.comFoto #capaVan { display: none; }
-#capaVan { position: absolute; right: 8px; top: 12px; width: 56%; max-width: 240px; opacity: .95; }
-.capaTxt { position: relative; display: flex; align-items: center; gap: 12px; }
-#capaLogo { width: 54px; height: 54px; border-radius: 14px; object-fit: cover; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+#start { --bg:#0F2347; --panel:#1B386D; --panel2:#172F5C; --ink:#ffffff; --muted:#B8C7E0; --line:#2D4F8E; --cor:#1E4FA3; --cor2:#F2B90F; color: var(--ink); }
+#start .ghost { background: var(--panel); color: var(--ink); border-color: var(--line); }
+#start .ghost:hover { background: #22437F; }
+#start .inp { background: #fff; color: #13233F; border-color: var(--line); }
+#start .turno.on, #start .tipo.on, #start .ida.on, #start .volta.on { background: #FFF3C4; border-color: var(--cor2); color: #13233F; }
+#capa { position: relative; min-height: 350px; border-radius: 24px; overflow: hidden; background: var(--cor) center/cover no-repeat; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; color: #fff; }
+#capa::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,0) 45%, rgba(0,0,0,.6)); pointer-events: none; }
+#capa.comFoto #capaCena { display: none; }
+#capaCena { position: absolute; inset: 0; width: 100%; height: 100%; }
+#capa > *:not(#capaCena) { position: relative; }
+.capaTxt { display: flex; align-items: center; gap: 12px; }
+#capaLogo { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 #capaEmpresa { font-size: .85rem; font-weight: 600; opacity: .9; }
-#capa h1 { margin: 2px 0 0 !important; font-size: 1.5rem !important; }
+#capa h1 { margin: 2px 0 0 !important; font-size: 1.6rem !important; text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+#resumo { display: inline-block; justify-self: start; align-self: flex-start; margin-top: 8px; font-size: .85rem; font-weight: 600; background: rgba(255,255,255,.18); border-radius: 999px; padding: 5px 12px; backdrop-filter: blur(4px); }
+.capaBotoes { display: grid; gap: 8px; }
+#capa .btn.grande { min-height: 66px; font-size: 1.45rem; border-radius: 999px; background: var(--cor2); color: #13233F; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+#capa .btn.nav { border-radius: 999px; }
+.pills { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.pill { min-height: 46px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(15,35,71,.72); color: #fff; font-weight: 600; font-size: .85rem; padding: 0 6px; backdrop-filter: blur(4px); cursor: pointer; }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; background: var(--panel2); border-radius: 16px; padding: 4px; }
+.seg .via { background: transparent !important; border: 0 !important; min-height: 52px; color: var(--muted) !important; border-radius: 12px; }
+.seg .via.on { background: var(--bg) !important; color: #fff !important; box-shadow: inset 0 -3px 0 var(--cor2); }
+.kpis { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; min-height: 84px; }
+.kpi small, .kpiT { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; color: var(--cor2); }
+.kpi b { display: block; font-size: 1.9rem; line-height: 1.15; }
+.kpi span { display: block; font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rodape1 { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.rodape1 .ghost { flex: 1; }
 #saud { margin: 2px 0 0; font-size: .95rem; opacity: .9; }
 #treinoBar.nav { top: calc(max(10px, env(safe-area-inset-top)) + 146px); left: 12px; transform: none; }
 #start.comTreino { padding-top: 52px; }
+#start .stops li { background: var(--panel2); }
 .treinoCard { border-color: #7a4dff; background: rgba(122,77,255,.12); }
 .btn.grande { min-height: 84px; font-size: 1.55rem; }
 .menu2 .ghost { text-align: left; padding: 0 16px; min-height: 56px; font-size: 1.05rem; }
@@ -130,28 +147,39 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
 
 <!-- TELA 1: motorista -->
 <div id="start">
-  <div id="tela1" style="display:grid;gap:14px">
+  <div id="tela1" style="display:grid;gap:12px">
     <div id="capa">
-      <svg id="capaVan" viewBox="0 0 200 84" aria-hidden="true"><path d="M14 22 Q14 14 24 14 H150 Q162 14 168 26 L176 44 Q178 48 178 52 V62 Q178 66 174 66 H18 Q14 66 14 62 Z" style="fill:var(--cor)" stroke="#0b1b33" stroke-width="2"/><rect x="14" y="44" width="164" height="7" style="fill:var(--cor2)"/><rect x="22" y="20" width="26" height="17" rx="3" fill="#D6E6FA" stroke="#0b1b33" stroke-width="1.5"/><rect x="54" y="20" width="26" height="17" rx="3" fill="#D6E6FA" stroke="#0b1b33" stroke-width="1.5"/><rect x="86" y="20" width="26" height="17" rx="3" fill="#D6E6FA" stroke="#0b1b33" stroke-width="1.5"/><rect x="118" y="20" width="26" height="17" rx="3" fill="#D6E6FA" stroke="#0b1b33" stroke-width="1.5"/><path d="M150 20 H158 Q162 20 164 24 L170 37 H150 Z" fill="#D6E6FA" stroke="#0b1b33" stroke-width="1.5"/><rect x="58" y="53" width="52" height="10" rx="2" fill="#FFD400" stroke="#0b1b33" stroke-width="1"/><text x="84" y="61" text-anchor="middle" font-size="7.5" font-weight="800" fill="#111" font-family="sans-serif">ESCOLAR</text><circle cx="44" cy="67" r="10" fill="#222"/><circle cx="44" cy="67" r="4" fill="#999"/><circle cx="148" cy="67" r="10" fill="#222"/><circle cx="148" cy="67" r="4" fill="#999"/></svg>
-      <div class="capaTxt"><img id="capaLogo" alt="" hidden><div><div id="capaEmpresa">Transporte escolar</div><h1 id="titulo">🚐 Rota Van</h1><p id="saud"></p></div></div>
+      <svg id="capaCena" viewBox="0 0 360 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="320" fill="#2B5DB5"/><circle cx="318" cy="46" r="22" fill="#FFE27A" opacity=".9"/><rect y="215" width="360" height="105" fill="#3A3F48"/><rect y="252" width="360" height="5" fill="#F2B90F" opacity=".55"/><g transform="translate(178,96) scale(1)"><path d="M0 22 Q0 10 12 10 H140 Q152 10 160 24 L170 48 Q172 54 172 60 V74 Q172 80 166 80 H6 Q0 80 0 74 Z" style="fill:var(--cor)" stroke="#0b1b33" stroke-width="2"/><rect y="52" width="172" height="8" style="fill:var(--cor2)"/><rect x="10" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="44" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="78" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><rect x="112" y="18" width="28" height="20" rx="3" fill="#D6E6FA"/><path d="M146 18 H152 Q156 18 158 22 L165 38 H146 Z" fill="#D6E6FA"/><rect x="58" y="62" width="50" height="11" rx="2" fill="#FFD400" stroke="#0b1b33"/><text x="83" y="71" text-anchor="middle" font-size="8" font-weight="800" fill="#111" font-family="sans-serif">ESCOLAR</text><circle cx="34" cy="82" r="12" fill="#222"/><circle cx="34" cy="82" r="5" fill="#999"/><circle cx="138" cy="82" r="12" fill="#222"/><circle cx="138" cy="82" r="5" fill="#999"/></g></svg>
+      <div>
+        <div class="capaTxt"><img id="capaLogo" alt="" hidden><div><div id="capaEmpresa">Transporte escolar</div><h1 id="titulo">🚐 Rota Van</h1><p id="saud"></p></div></div>
+        <p id="resumo">—</p>
+      </div>
+      <div class="capaBotoes">
+        <button class="btn go grande" id="bIniciar">▶ Iniciar rota</button>
+        <button class="btn nav" id="bContinuar" hidden>↩ Voltar para a navegação</button>
+        <div class="pills"><button class="pill" id="pTreino">🧪 Treino</button><button class="pill" id="pCad">👦 Cadastrar aluno</button><button class="pill" id="pAlunos">📋 Alunos</button></div>
+      </div>
     </div>
     <div id="treinoAviso" class="card treinoCard" hidden>
       <b>🧪 Modo treino ligado</b>
       <p class="muted" style="margin:0">A van anda sozinha no mapa, com voz e chegadas, e <b>nenhuma mensagem vai para os pais</b>.</p>
       <button class="ghost" id="bSairTreino">Sair do treino</button>
     </div>
-    <div class="card">
-      <div class="row" id="viagens"><button class="ghost via" data-v="MANHA">🌅 Manhã<br><small>casa → escola</small></button><button class="ghost via" data-v="MEIODIA">☀️ Meio-dia<br><small>troca de turno</small></button><button class="ghost via" data-v="TARDE">🌇 Tarde<br><small>escola → casa</small></button></div>
-      <p id="resumo" style="margin:0;font-weight:600">—</p>
-      <p class="muted" id="avisosViagem" style="margin:0"></p>
-      <ol class="stops prev" id="prev"></ol>
-      <p class="muted" id="listaInfo" style="margin:0">Carregando da planilha…</p>
-      <button class="btn go grande" id="bIniciar">▶ Iniciar rota</button>
-      <button class="btn nav" id="bContinuar" hidden>↩ Voltar para a navegação</button>
-      <button class="ghost" id="bEncerrar" hidden>⏹ Encerrar rota</button>
-      <label class="chk"><input type="checkbox" id="chkVoz" checked> Voz ligada</label>
+    <div class="seg" id="viagens"><button class="ghost via" data-v="MANHA">🌅 Manhã<br><small>casa → escola</small></button><button class="ghost via" data-v="MEIODIA">☀️ Meio-dia<br><small>troca de turno</small></button><button class="ghost via" data-v="TARDE">🌇 Tarde<br><small>escola → casa</small></button></div>
+    <div class="kpis">
+      <div class="kpi"><small>CRIANÇAS HOJE</small><b id="kCri">—</b></div>
+      <div class="kpi"><small>PARADAS</small><b id="kPar">—</b></div>
+      <div class="kpi"><small>FALTAS AVISADAS</small><b id="kFal">0</b><span id="kFalN"></span></div>
+      <div class="kpi"><small>ESCOLAS</small><b id="kEsc">—</b><span id="kEscN"></span></div>
     </div>
-    <button class="ghost" id="bAjustes" style="border-style:dashed">⚙️ Cadastro e ajustes</button>
+    <div class="card">
+      <span class="kpiT">PRÓXIMAS PARADAS</span>
+      <ol class="stops prev" id="prev"></ol>
+      <p class="muted" id="avisosViagem" style="margin:0"></p>
+      <p class="muted" id="listaInfo" style="margin:0">Carregando da planilha…</p>
+    </div>
+    <button class="ghost" id="bEncerrar" hidden>⏹ Encerrar rota</button>
+    <div class="rodape1"><label class="chk"><input type="checkbox" id="chkVoz" checked> Voz ligada</label><button class="ghost" id="bAjustes" style="border-style:dashed">⚙️ Cadastro e ajustes</button></div>
     <p class="muted" style="margin:0;text-align:center">Deixe o celular no suporte e no carregador. A tela fica sempre ligada durante a rota.</p>
   </div>
 
@@ -522,8 +550,13 @@ function renderLista() {
   $('bNovaEscola').hidden = S.ativa;
   // tela 1: resumo e as primeiras paradas
   const V = S.viagem_ || {}, criancas = new Set((V.tarefas || []).flatMap(t => t.alunos || [])).size - ((V.fora || []).length);
-  $('saud').textContent = `${saudacao()} ${S.ativa ? 'Rota em andamento.' : 'Confira e toque em Iniciar.'}`;
-  $('resumo').textContent = n ? `${NOME_VIAGEM[S.viagem] || ''}: ${Math.max(0, criancas)} criança${criancas === 1 ? '' : 's'} · ${n} parada${n === 1 ? '' : 's'}` : `${NOME_VIAGEM[S.viagem] || ''}: nenhuma parada nesta viagem`;
+  $('saud').textContent = `${saudacao().replace('!', '')}${MOTORISTA ? ', ' + MOTORISTA : ''}! ${S.ativa ? 'Rota em andamento.' : ''}`.trim();
+  const fora = (V.fora || []).filter((x, k, l) => l.indexOf(x) === k), escs = S.pontos.filter(p => p.tipo === 'escola').map(p => p.nome);
+  $('kCri').textContent = Math.max(0, criancas); $('kPar').textContent = n;
+  $('kFal').textContent = fora.length; $('kFalN').textContent = fora.map(id => V.nomes && V.nomes[id] || '').filter(Boolean).join(', ');
+  $('kEsc').textContent = escs.length; $('kEscN').textContent = escs.join(', ');
+  $('pCad').hidden = $('pTreino').hidden = S.ativa;
+  $('resumo').textContent = n ? `${NOME_VIAGEM[S.viagem] || ''} · ${Math.max(0, criancas)} criança${criancas === 1 ? '' : 's'}` : `${NOME_VIAGEM[S.viagem] || ''} · nenhuma parada`;
   const mostra = S.ativa ? S.pontos.slice(S.idx, S.idx + 4) : S.pontos.slice(0, 4), base = S.ativa ? S.idx : 0;
   $('prev').innerHTML = mostra.map((p, k) => `<li class="${S.ativa && k === 0 ? 'now' : ''}"><span class="badge ${p.tipo === 'escola' ? 'escola' : ''}" style="min-width:30px;height:30px;font-size:.95rem">${base + k + 1}</span><span>${p.nome}<br><small class="muted">${resumoParada(p)}</small></span></li>`).join('')
     + (S.pontos.length - base > 4 ? `<li class="muted" style="list-style:none">… e mais ${S.pontos.length - base - 4} parada${S.pontos.length - base - 4 === 1 ? '' : 's'}</li>` : '');
@@ -1108,6 +1141,9 @@ $('bContinuar').onclick = () => { $('start').hidden = true; $('sheet').hidden = 
 $('bEncerrar').onclick = () => { const nb = ((S.viagem_ || {}).bordo || []).length; if (confirm(nb ? `Ainda tem ${nb} criança(s) marcada(s) a bordo. Encerrar mesmo assim?` : 'Encerrar a viagem agora?')) encerrar(false); };
 $('bMenu').onclick = () => { $('start').hidden = false; mostrar('tela1'); renderLista(); };
 $('bAjustes').onclick = () => mostrar('tela2');
+$('pTreino').onclick = () => $('bTreino').click();
+$('pCad').onclick = () => abrirCadastro('aluno');
+$('pAlunos').onclick = () => { mostrar('tela2'); $('ordemCard').hidden = true; $('alunosCard').hidden = false; renderAlunos(); setTimeout(() => $('alunosCard').scrollIntoView({ behavior: 'smooth' }), 50); };
 $('bVoltar1').onclick = () => { mostrar('tela1'); renderLista(); };
 $('cVoltar').onclick = () => mostrar('tela2');
 $('bOrdem').onclick = () => { $('alunosCard').hidden = true; $('ordemCard').hidden = !$('ordemCard').hidden; renderLista(); if (!$('ordemCard').hidden) $('ordemCard').scrollIntoView({ behavior: 'smooth' }); };
