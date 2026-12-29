@@ -1,7 +1,7 @@
 {
   "name": "Rota Van - Tio Claudio",
   "short_name": "Rota Van",
-  "start_url": "nav.html",
+  "start_url": "nav2.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
