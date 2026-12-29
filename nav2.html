@@ -243,9 +243,27 @@ const BASE = 'https://n8n-fpx3.srv2012694.hstgr.cloud/webhook/';
 const EVENTOS_URL = BASE + 'rv-eventos';     // fluxo novo (por van, 3 viagens)
 const LISTA_URL = BASE + 'rv-pontos';
 const PONTO_URL = BASE + 'rv-ponto';
-const CHAVE_PADRAO = 'van-58b21d5d71f4';
+const CHAVE_PADRAO = ''; // sem chave no código: cada celular recebe a sua pelo link (?k=) ou digitando o código
 // cada van tem a sua chave: abra uma vez o link com ?k=CHAVE_DA_VAN e o celular guarda
 const CHAVE = (() => { try { const k = new URLSearchParams(location.search).get('k'); if (k) localStorage.setItem('rv-chave', k); return k || localStorage.getItem('rv-chave') || CHAVE_PADRAO; } catch (e) { return CHAVE_PADRAO; } })();
+if (!CHAVE) { // celular sem chave: pede o código da van uma vez e guarda
+  document.body.innerHTML = `<div style="min-height:100dvh;display:grid;place-items:center;background:#0F2347;color:#fff;font-family:system-ui,sans-serif;padding:24px">
+  <form id="fChave" style="width:100%;max-width:380px;display:grid;gap:14px;text-align:center">
+    <div style="font-size:3rem">🚐</div><h1 style="margin:0;font-size:1.6rem">Rota Van</h1>
+    <p style="margin:0;color:#B8C7E0">Digite o código da van que o suporte mandou, ou cole o link completo.</p>
+    <input id="iChave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="van-..." style="font-size:1.1rem;padding:14px;border-radius:14px;border:0;text-align:center">
+    <button style="font-size:1.2rem;padding:16px;border-radius:999px;border:0;background:#F2B90F;color:#13233F;font-weight:700">Entrar</button>
+    <p id="eChave" style="margin:0;color:#ffb4ab;min-height:1.2em"></p></form></div>`;
+  document.getElementById('fChave').onsubmit = e => {
+    e.preventDefault();
+    let v = document.getElementById('iChave').value.trim();
+    const m = v.match(/[?&]k=([^&#\s]+)/); if (m) v = decodeURIComponent(m[1]);
+    if (!/^van-[a-z0-9-]{6,}$/i.test(v)) { document.getElementById('eChave').textContent = 'Código inválido. Confira e tente de novo.'; return; }
+    try { localStorage.setItem('rv-chave', v); } catch (x) {}
+    location.replace('nav2.html');
+  };
+  throw new Error('Rota Van: falta o código da van');
+}
 let ROTA_NOME = 'Van';            // nome, empresa, motorista e placa vêm da aba VANS (servidor)
 // serviço de rotas: primeiro o nosso (VPS, mapa de Curitiba e região); se falhar ou o ponto estiver fora do mapa, o servidor público de teste
 const ROTAS_URLS = ['https://osrm-van.srv2012694.hstgr.cloud/route/v1/driving/', 'https://router.project-osrm.org/route/v1/driving/'];
