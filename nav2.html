@@ -172,7 +172,7 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
     <div class="seg" id="viagens"><button class="ghost via" data-v="MANHA">🌅 Manhã<br><small>casa → escola</small></button><button class="ghost via" data-v="MEIODIA">☀️ Meio-dia<br><small>troca de turno</small></button><button class="ghost via" data-v="TARDE">🌇 Tarde<br><small>escola → casa</small></button></div>
     <ol class="stops prev" id="prev" hidden></ol>
     <p class="muted" id="avisosViagem" style="margin:0;text-align:center"></p>
-    <p class="muted" id="listaInfo" style="margin:0;text-align:center">Carregando da planilha…</p>
+    <p class="muted" id="listaInfo" style="margin:0;text-align:center">Carregando a lista…</p>
     <button class="ghost" id="bEncerrar" hidden>⏹ Encerrar rota</button>
     <button class="ghost" id="bAjustes" style="border-style:dashed">⚙️ Cadastro e ajustes</button>
     <p class="muted" style="margin:0;text-align:center">Deixe o celular no suporte e no carregador. A tela fica sempre ligada durante a rota.</p>
@@ -189,7 +189,7 @@ label.chk { display: flex; gap: 10px; align-items: center; font-size: .95rem; co
       <button class="ghost" id="bTreino">🧪 Simular a rota (treino)</button>
       <button class="ghost" id="bTestaVoz">🔊 Testar voz</button>
       <label class="chk"><input type="checkbox" id="chkVoz" checked> Voz ligada</label>
-      <button class="ghost" id="bAtualizar">↻ Atualizar da planilha</button>
+      <button class="ghost" id="bAtualizar">↻ Atualizar a lista</button>
     </div>
     <div class="card" id="ordemCard" hidden>
       <div class="row" style="justify-content:space-between"><b>Ordem das paradas</b><span class="muted" id="qtd">—</span></div>
@@ -347,7 +347,7 @@ function descrever(ev) { return { inicio: 'Viagem iniciada: ' + (ev.viagem || ''
 // ---------- lista da planilha ----------
 async function carregar() {
   if (S.ativa) return;
-  $('listaInfo').textContent = 'Carregando da planilha…';
+  $('listaInfo').textContent = 'Carregando a lista…';
   try {
     const r = await fetch(LISTA_URL + '?chave=' + encodeURIComponent(CHAVE) + '&t=' + Date.now());
     let j = {}; try { j = JSON.parse(await r.text()); } catch (e) {}
@@ -364,8 +364,8 @@ async function carregar() {
       viagens: /troca/i.test(String(p.ESCOLA || '')) || /s[oó]\s*ida/i.test(String(p.VIAGENS || '')) ? 'IDA' : /s[oó]\s*volta/i.test(String(p.VIAGENS || '')) ? 'VOLTA' : 'AMBAS' })).filter(p => p.nome);
     S.lugares = todos.filter(p => isFinite(p.lat) && isFinite(p.lng));
     S.semLocal = todos.filter(p => !(isFinite(p.lat) && isFinite(p.lng)));
-    save(); $('listaInfo').textContent = `📄 Planilha: ${S.lugares.filter(x => x.tipo !== 'escola').length} alunos · ${S.lugares.filter(x => x.tipo === 'escola').length} escolas${S.semLocal.length ? ` · ${S.semLocal.length} sem localização` : ''} · ${hora()}`;
-  } catch (e) { $('listaInfo').textContent = '⚠️ Sem conexão com a planilha. Usando a lista salva neste celular.'; }
+    save(); $('listaInfo').textContent = `📋 Lista: ${S.lugares.filter(x => x.tipo !== 'escola').length} alunos · ${S.lugares.filter(x => x.tipo === 'escola').length} escolas${S.semLocal.length ? ` · ${S.semLocal.length} sem localização` : ''} · ${hora()}`;
+  } catch (e) { $('listaInfo').textContent = '⚠️ Sem conexão. Usando a lista salva neste celular.'; }
   await carregarAusencias();
   previa();
 }
@@ -537,8 +537,8 @@ function renderLista() {
   const n = S.pontos.length;
   $('qtd').textContent = n + ' paradas' + (S.viagem ? ' · ' + NOME_VIAGEM[S.viagem] : '');
   $('lista').innerHTML = S.pontos.map((p, i) => `<li class="${S.ativa && i < S.idx ? 'done' : S.ativa && i === S.idx ? 'now' : ''}"><span class="badge ${p.tipo === 'escola' ? 'escola' : ''}" style="min-width:34px;height:34px;font-size:1rem">${i + 1}</span><span style="flex:1">${ICON[p.tipo]} <b>${p.nome}</b><br><small class="muted">${resumoParada(p)}</small></span>${S.ativa ? '' : `<button class="mv" data-i="${i}" data-d="-1">▲</button><button class="mv" data-i="${i}" data-d="1">▼</button>`}</li>`).join('')
-    + (S.semLocal || []).map(p => `<li class="semlocal"><span class="badge" style="min-width:34px;height:34px;font-size:1rem;background:#555;color:#fff">⚠</span><span>${p.nome}<br><small class="muted">${/não encontrado/.test(p.origem) ? 'Endereço não encontrado: corrija na planilha ou cadastre na frente da casa' : 'Sem localização: aguardando o endereço ser localizado'}</small></span></li>`).join('')
-    || '<p class="muted">Nenhuma parada nesta viagem. Confira o TURNO e a ESCOLA dos alunos na planilha, ou cadastre na frente da casa.</p>';
+    + (S.semLocal || []).map(p => `<li class="semlocal"><span class="badge" style="min-width:34px;height:34px;font-size:1rem;background:#555;color:#fff">⚠</span><span>${p.nome}<br><small class="muted">${/não encontrado/.test(p.origem) ? 'Endereço não encontrado: cadastre de novo na frente da casa' : 'Sem localização: aguardando o endereço ser localizado'}</small></span></li>`).join('')
+    || '<p class="muted">Nenhuma parada nesta viagem. Confira o turno e a escola dos alunos em Cadastro e ajustes, ou cadastre na frente da casa.</p>';
   $('bNovo').hidden = S.ativa; document.querySelectorAll('.via').forEach(b => b.disabled = S.ativa);
   document.querySelectorAll('.mv').forEach(b => b.onclick = () => { const i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= S.pontos.length) return; [S.pontos[i], S.pontos[j]] = [S.pontos[j], S.pontos[i]]; S.ordemMudou = true; renderLista(); desenharPontos(); });
   $('bSalvarOrdem').hidden = S.ativa || !S.ordemMudou; $('bSalvarOrdem').textContent = `💾 Salvar ordem da viagem da ${NOME_VIAGEM[S.viagem] || ''}`;
@@ -1111,15 +1111,29 @@ function renderAlunos() {
   const T = { MANHA: '🌅 Manhã', TARDE: '🌇 Tarde', INTEGRAL: '🕘 Integral' }, VI = { AMBAS: '', IDA: ' · só ida', VOLTA: ' · só volta' };
   const sem = x => !(isFinite(x.lat) && isFinite(x.lng)) ? ' · ⚠ sem localização' : '';
   $('alunosLista').innerHTML = `<p class="muted" style="margin:0">${al.length} alunos · ${esc.length} escolas</p>`
-    + al.slice().sort((a, b) => a.nome.localeCompare(b.nome)).map(x => `<div class="aluno"><b>${x.nome}</b><br><small class="muted">${T[x.turno] || ''} · ${x.escola || '⚠ sem escola'}${x.troca ? ' · 🔄 troca' : ''}${VI[x.viagens] || ''}${x.resp ? ' · resp.: ' + x.resp : ''}${sem(x)}</small></div>`).join('')
+    + al.slice().sort((a, b) => a.nome.localeCompare(b.nome)).map(x => `<div class="aluno"><b>${x.nome}</b><br><small class="muted">${T[x.turno] || ''} · ${x.escola || '⚠ sem escola'}${x.troca ? ' · 🔄 troca' : ''}${VI[x.viagens] || ''}${x.resp ? ' · resp.: ' + x.resp : ''}${sem(x)}</small><button class="ghost tirar" data-id="${x.id}" style="margin-top:6px;min-height:40px;width:100%;color:#b3261e;border-color:#e8b4b0">🚫 Tirar da van</button></div>`).join('')
     + (esc.length ? '<p class="muted" style="margin:6px 0 0">Escolas</p>' + esc.map(x => `<div class="aluno">🏫 <b>${x.nome}</b>${sem(x) ? '<br><small class="muted">' + sem(x).slice(3) + '</small>' : ''}</div>`).join('') : '')
-    + '<p class="muted" style="margin:6px 0 0">Para tirar um aluno da van: na planilha, coluna ATIVO = NÃO.</p>';
+    + '<p class="muted" style="margin:6px 0 0">"Tirar da van" esconde o aluno da rota. O cadastro e o histórico ficam guardados; para voltar, fale com o suporte.</p>';
+  $('alunosLista').querySelectorAll('.tirar').forEach(b => b.onclick = () => tirarDaVan(b.dataset.id));
+}
+
+async function tirarDaVan(id) {
+  const x = (S.lugares || []).concat(S.semLocal || []).find(p => p.id === String(id));
+  if (!x || S.ativa) { if (S.ativa) toast('Encerre a rota antes de tirar alguém da van.', 3000); return; }
+  if (!confirm(`Tirar ${x.nome} da van?\n\nEle(a) sai da rota e para de receber avisos.`)) return;
+  if (treino()) { toast('(treino) Nada foi mudado.', 2500); return; }
+  try {
+    const r = await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, acao: 'excluir', ID: x.id }) });
+    if (!r.ok) throw new Error(r.status);
+    S.lugares = (S.lugares || []).filter(p => p.id !== x.id); S.semLocal = (S.semLocal || []).filter(p => p.id !== x.id);
+    save(); renderAlunos(); renderLista(); previa(); toast(`${x.nome} saiu da van.`, 2500);
+  } catch (e) { toast('Não foi possível tirar agora. Confira a internet e tente de novo.', 3500); }
 }
 
 // ---------- botões ----------
 $('bIniciar').onclick = () => {
   novaViagem(S.viagem || viagemPadrao()); S.idx = 0; S.pontos = planejar(pos);
-  if (!S.pontos.length) { toast('Nenhuma parada nesta viagem. Confira o TURNO e a ESCOLA dos alunos na planilha.', 4000); return; }
+  if (!S.pontos.length) { toast('Nenhuma parada nesta viagem. Confira o turno e a escola dos alunos em Cadastro e ajustes.', 4000); return; }
   const viagemDeHoje = new Date().toDateString() + '|' + S.viagem; // link do pai: novo a cada viagem, mas o mesmo se o motorista reiniciar a mesma viagem
   if (S.tokViagem !== viagemDeHoje) { S.tok = {}; S.tokViagem = viagemDeHoje; }
   S.ativa = true; S.sub = 'indo'; S.st = {}; S.av = {}; S.hr = {}; S.dec = {}; rota = null; dentro = fora = vizinho = passou = 0; simPos = null; save();
