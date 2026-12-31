@@ -1058,11 +1058,11 @@ async function salvarCadastro() {
     VIAGENS: tipoCad === 'escola' ? '' : ({ 'VAN|VAN': '', 'VAN|OUTRA': 'SÓ IDA', 'TROCA|VAN': 'TROCA', 'TROCA|OUTRA': 'TROCA SÓ IDA', 'OUTRA|VAN': 'SÓ VOLTA' })[idaCad + '|' + voltaCad] || '' };
   $('cSalvar').disabled = true; $('cSalvar').textContent = 'Salvando…';
   try {
-    const r = await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, acao: 'novo', ponto }) });
+    const r = await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, pin: PIN_ATUAL, acao: 'novo', ponto }) });
     if (!r.ok) throw 0;
     // a escola fica sempre por último: empurra se o aluno novo passou dela
     const pular = tipoCad !== 'escola' ? esc.filter(e => (e.ordem || 0) <= ordem).map((e, i) => ({ ID: e.id, ORDEM: ordem + 1 + i })) : [];
-    if (pular.length) await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, acao: 'ordem', lista: pular }) });
+    if (pular.length) await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, pin: PIN_ATUAL, acao: 'ordem', lista: pular }) });
     falar(`${nome} ${tipoCad === 'escola' ? 'cadastrada' : 'cadastrado'}.`); toast(`✔ ${nome} salvo na posição ${ordem}`, 3000);
     if (tipoCad === 'escola') { mostrar('tela2'); }
     else { // continua aberto para um irmão: endereço e WhatsApp já preenchidos
@@ -1085,7 +1085,7 @@ async function salvarOrdem() {
   const lista = Object.entries(num).map(([ID, n]) => ({ ID, ORDEM: n }));
   $('bSalvarOrdem').disabled = true; $('bSalvarOrdem').textContent = 'Salvando…';
   try {
-    const r = await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, acao: 'ordem', campo, lista }) });
+    const r = await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, pin: PIN_ATUAL, acao: 'ordem', campo, lista }) });
     if (!r.ok) throw 0;
     (S.lugares || []).forEach(l => { if (l.id in num) l[chaveL] = num[l.id]; });
     toast(`✔ Ordem da viagem da ${NOME_VIAGEM[S.viagem]} salva`, 2500); S.ordemMudou = false; previa();
@@ -1141,7 +1141,7 @@ async function tirarDaVan(id) {
   if (!confirm(`Tirar ${x.nome} da van?\n\nEle(a) sai da rota e para de receber avisos.`)) return;
   if (treino()) { toast('(treino) Nada foi mudado.', 2500); return; }
   try {
-    const r = await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, acao: 'excluir', ID: x.id }) });
+    const r = await fetch(PONTO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chave: CHAVE, pin: PIN_ATUAL, acao: 'excluir', ID: x.id }) });
     if (!r.ok) throw new Error(r.status);
     S.lugares = (S.lugares || []).filter(p => p.id !== x.id); S.semLocal = (S.semLocal || []).filter(p => p.id !== x.id);
     save(); renderAlunos(); renderLista(); previa(); toast(`${x.nome} saiu da van.`, 2500);
@@ -1164,7 +1164,54 @@ $('bIniciar').onclick = () => {
 $('bContinuar').onclick = () => { $('start').hidden = true; $('sheet').hidden = false; $('turn').hidden = false; renderNav(); if ($('chkSim').checked && !simT) simIniciar(); };
 $('bEncerrar').onclick = () => { const nb = ((S.viagem_ || {}).bordo || []).length; if (confirm(nb ? `Ainda tem ${nb} criança(s) marcada(s) a bordo. Encerrar mesmo assim?` : 'Encerrar a viagem agora?')) encerrar(false); };
 $('bMenu').onclick = () => { $('start').hidden = false; mostrar('tela1'); renderLista(); };
-$('bAjustes').onclick = () => mostrar('tela2');
+$('bAjustes').onclick = () => abrirAjustes();
+
+// ---------- PIN da tela "Cadastro e ajustes" ----------
+// O número do PIN fica só no banco. O app pergunta ao servidor se o digitado confere; depois manda o PIN junto em cada mudança.
+let PIN_ATUAL = '', pinAte = 0, pinErros = 0, pinTravadoAte = 0;
+function abrirAjustes() {
+  const temPin = !!(S.van && S.van.temPin);
+  if (!temPin || Date.now() < pinAte) { mostrar('tela2'); return; }
+  pedirPin();
+}
+function pedirPin() {
+  let el = $('pinBox');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'pinBox';
+    el.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(9,20,40,.86);display:grid;place-items:center;padding:20px';
+    el.innerHTML = `<form id="pinForm" style="width:100%;max-width:340px;background:#fff;color:#13233F;border-radius:20px;padding:22px;display:grid;gap:12px;text-align:center">
+      <div style="font-size:2rem">🔒</div><b style="font-size:1.2rem">Cadastro e ajustes</b>
+      <span style="color:#555">Digite o PIN da van</span>
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="font-size:1.8rem;letter-spacing:.4em;text-align:center;padding:12px;border:2px solid #1E4FA3;border-radius:14px">
+      <span id="pinMsg" style="color:#b3261e;min-height:1.2em"></span>
+      <button id="pinOk" style="font-size:1.1rem;padding:14px;border-radius:999px;border:0;background:#1E4FA3;color:#fff;font-weight:700">Entrar</button>
+      <button type="button" id="pinCancela" style="font-size:1rem;padding:10px;border-radius:999px;border:1px solid #ccc;background:#fff">Cancelar</button>
+      <small style="color:#777">Esqueceu? Peça o PIN ao dono da empresa.</small></form>`;
+    document.body.appendChild(el);
+    $('pinCancela').onclick = () => { el.hidden = true; };
+    $('pinForm').onsubmit = async e => {
+      e.preventDefault();
+      const msg = $('pinMsg'), v = $('pinInput').value.trim();
+      if (Date.now() < pinTravadoAte) { msg.textContent = `Muitas tentativas. Espere ${Math.ceil((pinTravadoAte - Date.now()) / 60000)} min.`; return; }
+      if (!/^\d{4,8}$/.test(v)) { msg.textContent = 'Digite só os números do PIN.'; return; }
+      msg.textContent = 'Conferindo…'; $('pinOk').disabled = true;
+      try {
+        const r = await fetch(LISTA_URL + '?chave=' + encodeURIComponent(CHAVE) + '&pin=' + encodeURIComponent(v) + '&t=' + Date.now());
+        const j = await r.json();
+        if (j && j.van && j.van.pinOk) {
+          PIN_ATUAL = v; pinAte = Date.now() + 10 * 60000; pinErros = 0;
+          el.hidden = true; mostrar('tela2');
+        } else {
+          pinErros++; $('pinInput').value = '';
+          if (pinErros >= 5) { pinTravadoAte = Date.now() + 5 * 60000; pinErros = 0; msg.textContent = 'PIN incorreto 5 vezes. Espere 5 min.'; }
+          else msg.textContent = 'PIN incorreto.';
+        }
+      } catch (x) { msg.textContent = 'Sem internet para conferir o PIN.'; }
+      $('pinOk').disabled = false;
+    };
+  }
+  $('pinMsg').textContent = ''; $('pinInput').value = ''; el.hidden = false; setTimeout(() => $('pinInput').focus(), 50);
+}
 $('bVoltar1').onclick = () => { mostrar('tela1'); renderLista(); };
 $('cVoltar').onclick = () => mostrar('tela2');
 $('bOrdem').onclick = () => { $('alunosCard').hidden = true; $('ordemCard').hidden = !$('ordemCard').hidden; renderLista(); if (!$('ordemCard').hidden) $('ordemCard').scrollIntoView({ behavior: 'smooth' }); };
