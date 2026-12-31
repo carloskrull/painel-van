@@ -384,8 +384,8 @@ async function carregar() {
     S.semLocal = todos.filter(p => !(isFinite(p.lat) && isFinite(p.lng)));
     save(); $('listaInfo').textContent = `📋 Lista: ${S.lugares.filter(x => x.tipo !== 'escola').length} alunos · ${S.lugares.filter(x => x.tipo === 'escola').length} escolas${S.semLocal.length ? ` · ${S.semLocal.length} sem localização` : ''} · ${hora()}`;
   } catch (e) { $('listaInfo').textContent = '⚠️ Sem conexão. Usando a lista salva neste celular.'; }
-  await carregarAusencias();
-  previa();
+  previa(); // mostra a lista na hora; as faltas avisadas chegam depois, sem fazer esperar
+  carregarAusencias().then(ok => { if (ok) previa(); }).catch(() => {});
 }
 
 // ---------- faltas avisadas pelos pais no WhatsApp da van ----------
@@ -397,7 +397,8 @@ function foraNaViagem(T) { // quem tem falta avisada que vale para esta viagem (
 }
 async function carregarAusencias() {
   try {
-    const r = await fetch(AUSENCIAS_URL + '?chave=' + encodeURIComponent(CHAVE) + '&t=' + Date.now());
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null; if (ctl) setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(AUSENCIAS_URL + '?chave=' + encodeURIComponent(CHAVE) + '&t=' + Date.now(), ctl ? { signal: ctl.signal } : {});
     let j = {}; try { j = JSON.parse(await r.text()); } catch (e) {}
     if (Array.isArray(j)) j = j[0] || {};
     if (!j || j.ok !== true || !Array.isArray(j.hoje)) return false;
