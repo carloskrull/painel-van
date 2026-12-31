@@ -1178,11 +1178,11 @@ function pedirPin() {
   let el = $('pinBox');
   if (!el) {
     el = document.createElement('div'); el.id = 'pinBox';
-    el.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(9,20,40,.86);display:grid;place-items:center;padding:20px';
-    el.innerHTML = `<form id="pinForm" style="width:100%;max-width:340px;background:#fff;color:#13233F;border-radius:20px;padding:22px;display:grid;gap:12px;text-align:center">
+    el.style.cssText = 'position:fixed;inset:0;z-index:2000;background:rgba(9,20,40,.86);display:grid;place-items:center;padding:20px;box-sizing:border-box';
+    el.innerHTML = `<form id="pinForm" style="box-sizing:border-box;width:100%;max-width:340px;background:#fff;color:#13233F;border-radius:20px;padding:22px;display:grid;gap:12px;text-align:center">
       <div style="font-size:2rem">🔒</div><b style="font-size:1.2rem">Cadastro e ajustes</b>
       <span style="color:#555">Digite o PIN da van</span>
-      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="font-size:1.8rem;letter-spacing:.4em;text-align:center;padding:12px;border:2px solid #1E4FA3;border-radius:14px">
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="box-sizing:border-box;width:100%;font-size:1.8rem;letter-spacing:.4em;text-align:center;padding:12px;border:2px solid #1E4FA3;border-radius:14px">
       <span id="pinMsg" style="color:#b3261e;min-height:1.2em"></span>
       <button id="pinOk" style="font-size:1.1rem;padding:14px;border-radius:999px;border:0;background:#1E4FA3;color:#fff;font-weight:700">Entrar</button>
       <button type="button" id="pinCancela" style="font-size:1rem;padding:10px;border-radius:999px;border:1px solid #ccc;background:#fff">Cancelar</button>
