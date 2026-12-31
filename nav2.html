@@ -1210,6 +1210,10 @@ function pedirPin() {
       $('pinOk').disabled = false;
     };
   }
+  // cabe na parte visível da tela, mesmo se o celular estiver com zoom ou a página mais larga
+  const vv = window.visualViewport, w = vv ? vv.width : window.innerWidth, h = vv ? vv.height : window.innerHeight;
+  Object.assign(el.style, { left: (vv ? vv.offsetLeft : 0) + 'px', top: (vv ? vv.offsetTop : 0) + 'px', width: w + 'px', height: h + 'px', right: 'auto', bottom: 'auto' });
+  $('pinForm').style.maxWidth = Math.min(340, w - 32) + 'px';
   $('pinMsg').textContent = ''; $('pinInput').value = ''; el.hidden = false; setTimeout(() => $('pinInput').focus(), 50);
 }
 $('bVoltar1').onclick = () => { mostrar('tela1'); renderLista(); };
